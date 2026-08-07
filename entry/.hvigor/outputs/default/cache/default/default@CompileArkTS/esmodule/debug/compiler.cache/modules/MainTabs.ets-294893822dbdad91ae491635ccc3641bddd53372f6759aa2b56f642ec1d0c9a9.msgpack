@@ -1,0 +1,433 @@
+Ôr@Ÿªassertions¤code´customTransformCache¬dependencies¢id¤meta±moduleSideEffects¬originalCode±originalSourcemap«resolvedIds®sourcemapChainµsyntheticNamedExportsµtransformDependencies®transformFiles¨cacheAstÔrAÚ4bif (!("finalizeConstruction" in ViewPU.prototype)) {
+    Reflect.set(ViewPU.prototype, "finalizeConstruction", () => { });
+}
+import Home from './Home';
+import Toolbox from './Toolbox';
+import Settings from './Settings';
+import RuisiForum from './RuisiForum';
+import Pig from './Pig';
+import { PreferenceUtil } from '../common/database/PreferenceUtil';
+class TabEntry {
+    constructor(title, icon, selectedIcon) {
+        this.title = '';
+        this.icon = { "id": 16777358, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" };
+        this.selectedIcon = { "id": 16777338, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" };
+        this.title = title;
+        this.icon = icon;
+        this.selectedIcon = selectedIcon;
+    }
+}
+class MainTabs extends ViewPU {
+    constructor(parent, params, __localStorage, elmtId = -1, paramsLambda = undefined, extraInfo) {
+        super(parent, __localStorage, elmtId, extraInfo);
+        if (typeof paramsLambda === "function") {
+            this.paramsGenerator_ = paramsLambda;
+        }
+        this.__currentIndex = new ObservedPropertySimplePU(0, this, "currentIndex");
+        this.__showRuisiTab = this.createStorageLink('show_ruisi_tab', true, "showRuisiTab");
+        this.prevShowRuisi = true;
+        this.tabs = [
+            new TabEntry('æ ¡å›­ä¿¡æ¯', { "id": 16777358, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" }, { "id": 16777338, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" }),
+            new TabEntry('ç¿æ€è®ºå›', { "id": 16777356, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" }, { "id": 16777337, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" }),
+            new TabEntry('å…¶ä»–åŠŸèƒ½', { "id": 16777384, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" }, { "id": 16777343, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" }),
+            new TabEntry('çŒªå›¾é‰´èµ', { "id": 16777370, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" }, { "id": 16777340, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" }),
+            new TabEntry('è®¾ç½®', { "id": 16777362, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" }, { "id": 16777339, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" })
+        ];
+        this.setInitiallyProvidedValue(params);
+        this.declareWatch("showRuisiTab", this.onRuisiTabChange);
+        this.finalizeConstruction();
+    }
+    setInitiallyProvidedValue(params) {
+        if (params.currentIndex !== undefined) {
+            this.currentIndex = params.currentIndex;
+        }
+        if (params.prevShowRuisi !== undefined) {
+            this.prevShowRuisi = params.prevShowRuisi;
+        }
+        if (params.tabs !== undefined) {
+            this.tabs = params.tabs;
+        }
+    }
+    updateStateVars(params) {
+    }
+    purgeVariableDependenciesOnElmtId(rmElmtId) {
+        this.__currentIndex.purgeDependencyOnElmtId(rmElmtId);
+        this.__showRuisiTab.purgeDependencyOnElmtId(rmElmtId);
+    }
+    aboutToBeDeleted() {
+        this.__currentIndex.aboutToBeDeleted();
+        this.__showRuisiTab.aboutToBeDeleted();
+        SubscriberManager.Get().delete(this.id__());
+        this.aboutToBeDeletedInternal();
+    }
+    get currentIndex() {
+        return this.__currentIndex.get();
+    }
+    set currentIndex(newValue) {
+        this.__currentIndex.set(newValue);
+    }
+    get showRuisiTab() {
+        return this.__showRuisiTab.get();
+    }
+    set showRuisiTab(newValue) {
+        this.__showRuisiTab.set(newValue);
+    }
+    aboutToAppear() {
+        AppStorage.setOrCreate('show_ruisi_tab', PreferenceUtil.getBool('show_ruisi_tab', true));
+        this.prevShowRuisi = this.showRuisiTab;
+    }
+    // ç¿æ€è®ºå›å¼€å…³å˜åŒ–æ—¶ï¼ŒæŠŠå½“å‰ç´¢å¼•æ˜ å°„åˆ°æ–° tab å¸ƒå±€ä¸­çš„æ­£ç¡®ä½ç½®ï¼š
+    // æœ‰è®ºå› [æ ¡å›­0, ç¿æ€1, å…¶ä»–2, çŒªå›¾3, è®¾ç½®4]
+    // æ— è®ºå› [æ ¡å›­0, å…¶ä»–1, çŒªå›¾2, è®¾ç½®3]
+    onRuisiTabChange() {
+        const nowShow = this.showRuisiTab;
+        if (nowShow && !this.prevShowRuisi) {
+            // ä»â€œæ— â€åˆ°â€œæœ‰â€ï¼šç¿æ€æ’å…¥åˆ°ç´¢å¼•1ï¼Œå…¶åç´¢å¼• +1
+            if (this.currentIndex >= 1) {
+                this.currentIndex += 1;
+            }
+        }
+        else if (!nowShow && this.prevShowRuisi) {
+            // ä»â€œæœ‰â€åˆ°â€œæ— â€ï¼šç¿æ€ç§»é™¤ï¼Œå…¶åç´¢å¼• -1
+            if (this.currentIndex > 1) {
+                this.currentIndex -= 1;
+            }
+        }
+        this.prevShowRuisi = nowShow;
+    }
+    onBackPress() {
+        const ctx = this.getUIContext().getHostContext();
+        if (ctx) {
+            ctx.terminateSelf();
+        }
+        return true;
+    }
+    tabBuilder(item, index, parent = null) {
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Column.create();
+            Column.justifyContent(FlexAlign.Center);
+            Column.width('100%');
+            Column.height('100%');
+        }, Column);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Image.create(this.currentIndex === index ? item.selectedIcon : item.icon);
+            Image.width(24);
+            Image.height(24);
+            Image.objectFit(ImageFit.Contain);
+        }, Image);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Text.create(item.title);
+            Text.fontSize(11);
+            Text.fontColor(this.currentIndex === index ? '#3f5f90' : '#6B6B6B');
+            Text.fontWeight(this.currentIndex === index ? FontWeight.Medium : FontWeight.Normal);
+            Text.margin({ top: 4 });
+        }, Text);
+        Text.pop();
+        Column.pop();
+    }
+    initialRender() {
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Tabs.create({ barPosition: BarPosition.End, index: this.currentIndex });
+            Tabs.width('100%');
+            Tabs.height('100%');
+            Tabs.barMode(BarMode.Fixed);
+            Tabs.barHeight(58);
+            Tabs.backgroundColor('#ffffff');
+            Tabs.onChange((index) => {
+                this.currentIndex = index;
+            });
+        }, Tabs);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            TabContent.create(() => {
+                {
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        if (isInitialRender) {
+                            let componentCall = new Home(this, {}, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/MainTabs.ets", line: 92, col: 9 });
+                            ViewPU.create(componentCall);
+                            let paramsLambda = () => {
+                                return {};
+                            };
+                            componentCall.paramsGenerator_ = paramsLambda;
+                        }
+                        else {
+                            this.updateStateVarsOfChildByElmtId(elmtId, {});
+                        }
+                    }, { name: "Home" });
+                }
+            });
+            TabContent.tabBar({ builder: () => {
+                    this.tabBuilder.call(this, this.tabs[0], 0);
+                } });
+        }, TabContent);
+        TabContent.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            If.create();
+            if (this.showRuisiTab) {
+                this.ifElseBranchUpdateFunction(0, () => {
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        TabContent.create(() => {
+                            {
+                                this.observeComponentCreation2((elmtId, isInitialRender) => {
+                                    if (isInitialRender) {
+                                        let componentCall = new RuisiForum(this, {}, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/MainTabs.ets", line: 98, col: 11 });
+                                        ViewPU.create(componentCall);
+                                        let paramsLambda = () => {
+                                            return {};
+                                        };
+                                        componentCall.paramsGenerator_ = paramsLambda;
+                                    }
+                                    else {
+                                        this.updateStateVarsOfChildByElmtId(elmtId, {});
+                                    }
+                                }, { name: "RuisiForum" });
+                            }
+                        });
+                        TabContent.tabBar({ builder: () => {
+                                this.tabBuilder.call(this, this.tabs[1], 1);
+                            } });
+                    }, TabContent);
+                    TabContent.pop();
+                });
+            }
+            else {
+                this.ifElseBranchUpdateFunction(1, () => {
+                });
+            }
+        }, If);
+        If.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            TabContent.create(() => {
+                {
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        if (isInitialRender) {
+                            let componentCall = new Toolbox(this, {}, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/MainTabs.ets", line: 104, col: 9 });
+                            ViewPU.create(componentCall);
+                            let paramsLambda = () => {
+                                return {};
+                            };
+                            componentCall.paramsGenerator_ = paramsLambda;
+                        }
+                        else {
+                            this.updateStateVarsOfChildByElmtId(elmtId, {});
+                        }
+                    }, { name: "Toolbox" });
+                }
+            });
+            TabContent.tabBar({ builder: () => {
+                    this.tabBuilder.call(this, this.tabs[2], this.showRuisiTab ? 2 : 1);
+                } });
+        }, TabContent);
+        TabContent.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            TabContent.create(() => {
+                {
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        if (isInitialRender) {
+                            let componentCall = new Pig(this, {}, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/MainTabs.ets", line: 109, col: 9 });
+                            ViewPU.create(componentCall);
+                            let paramsLambda = () => {
+                                return {};
+                            };
+                            componentCall.paramsGenerator_ = paramsLambda;
+                        }
+                        else {
+                            this.updateStateVarsOfChildByElmtId(elmtId, {});
+                        }
+                    }, { name: "Pig" });
+                }
+            });
+            TabContent.tabBar({ builder: () => {
+                    this.tabBuilder.call(this, this.tabs[3], this.showRuisiTab ? 3 : 2);
+                } });
+        }, TabContent);
+        TabContent.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            TabContent.create(() => {
+                {
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        if (isInitialRender) {
+                            let componentCall = new Settings(this, {}, undefined, elmtId, () => { }, { page: "entry/src/main/ets/pages/MainTabs.ets", line: 114, col: 9 });
+                            ViewPU.create(componentCall);
+                            let paramsLambda = () => {
+                                return {};
+                            };
+                            componentCall.paramsGenerator_ = paramsLambda;
+                        }
+                        else {
+                            this.updateStateVarsOfChildByElmtId(elmtId, {});
+                        }
+                    }, { name: "Settings" });
+                }
+            });
+            TabContent.tabBar({ builder: () => {
+                    this.tabBuilder.call(this, this.tabs[4], this.showRuisiTab ? 4 : 3);
+                } });
+        }, TabContent);
+        TabContent.pop();
+        Tabs.pop();
+    }
+    rerender() {
+        this.updateDirtyElements();
+    }
+    static getEntryName() {
+        return "MainTabs";
+    }
+}
+registerNamedRoute(() => new MainTabs(undefined, {}), "", { bundleName: "com.lqsy.xdyou", moduleName: "entry", pagePath: "pages/MainTabs", pageFullPath: "entry/src/main/ets/pages/MainTabs", integratedHsp: "false", moduleType: "followWithHap" });
+//# sourceMappingURL=MainTabs.js.mapÂ–Ù?X:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\pages\Home.etsÙBX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\pages\Toolbox.etsÙCX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\pages\Settings.etsÙEX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\pages\RuisiForum.etsÙ>X:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\pages\Pig.etsÙSX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\common\database\PreferenceUtil.etsÙCX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\pages\MainTabs.etsÔrB›ªmoduleName±isLocalDependency¯isNodeEntryFile§pkgPath±belongProjectPath§pkgNameªpkgVersion±dependencyPkgInfo°belongModulePath§checker¬shouldEmitJs¥entryÃÂÙ#X:\8.6XDYouhm\XDYou_HarmonyOS\entry½X:\8.6XDYouhm\XDYou_HarmonyOS¥entry¥1.0.0Ô  Ù#X:\8.6XDYouhm\XDYou_HarmonyOS\entryÔrCÜ ®¬getNodeCount²getIdentifierCount®getSymbolCount¬getTypeCountµgetInstantiationCountµgetRelationCacheSizes±isUndefinedSymbol±isArgumentsSymbol¯isUnknownSymbol¯getMergedSymbol®getDiagnostics´getGlobalDiagnostics´getRecursionIdentity¶getUnmatchedProperties¹getTypeOfSymbolAtLocation¯getTypeOfSymbolÙ(getSymbolsOfParameterPropertyDeclaration·getDeclaredTypeOfSymbol³getPropertiesOfType±getPropertyOfTypeÙ"getPrivateIdentifierPropertyOfType·getTypeOfPropertyOfType²getIndexInfoOfType³getIndexInfosOfTypeºgetIndexInfosOfIndexSymbol³getSignaturesOfType²getIndexTypeOfType¬getIndexType¬getBaseTypes¸getBaseTypeOfLiteralType®getWidenedType³getTypeFromTypeNode°getParameterTypeÙ$getParameterIdentifierNameAtPosition¸getPromisedTypeOfPromise®getAwaitedType¸getReturnTypeOfSignature®isNullableType¯getNullableType²getNonNullableType²getNonOptionalType°getTypeArguments®typeToTypeNodeÙ$indexInfoToIndexSignatureDeclaration¿signatureToSignatureDeclaration²symbolToEntityName²symbolToExpression¬symbolToNodeÙ!symbolToTypeParameterDeclarations¼symbolToParameterDeclarationºtypeParameterToDeclaration±getSymbolsInScope³getSymbolAtLocation·getIndexInfosAtLocationÙ!getShorthandAssignmentValueSymbolÙ#getExportSpecifierLocalTargetSymbol·getExportSymbolOfSymbol±getTypeAtLocationºgetTypeAtLocationForLinterÙ tryGetTypeAtLocationWithoutCheckºgetTypeOfAssignmentPatternÙ*getPropertySymbolOfDestructuringAssignment±signatureToString¬typeToString®symbolToStringµtypePredicateToString®writeSignature©writeType«writeSymbol²writeTypePredicate¼getAugmentedPropertiesOfType®getRootSymbols²getSymbolOfExpando±getContextualTypeÙ(getContextualTypeForObjectLiteralElementÙ#getContextualTypeForArgumentAtIndexÙ getContextualTypeForJsxAttribute²isContextSensitiveÙ!getTypeOfPropertyOfContextualTypeµgetFullyQualifiedNameÙ#tryGetResolvedSignatureWithoutCheck´getResolvedSignatureÙ/getResolvedSignatureForStringLiteralCompletionsÙ$getResolvedSignatureForSignatureHelpµgetExpandedParameters¹hasEffectiveRestParameterºcontainsArgumentsReference°getConstantValueµisValidPropertyAccessÙ#isValidPropertyAccessForCompletions»getSignatureFromDeclarationºisImplementationOfOverload¹getImmediateAliasedSymbol°getAliasedSymbol¯getEmitResolver²getExportsOfModule¿getExportsAndPropertiesOfModuleÙ forEachExportAndPropertyOfModule¯getSymbolWalker±getAmbientModules¹getJsxIntrinsicTagNamesAt³isOptionalParameter»tryGetMemberInModuleExportsÙ(tryGetMemberInModuleExportsAndProperties´tryFindAmbientModuleÙ(tryFindAmbientModuleWithoutAugmentations¯getApparentType¬getUnionType²isTypeAssignableTo³createAnonymousType¯createSignature¬createSymbol¯createIndexInfoªgetAnyType­getStringType­getNumberType±createPromiseType¯createArrayType¹getElementTypeOfArrayType®getBooleanType¬getFalseType«getTrueType«getVoidType°getUndefinedType«getNullType¯getESSymbolType¬getNeverType¯getOptionalType®getPromiseType²getPromiseLikeType´getAsyncIterableType²isSymbolAccessible«isArrayType«isTupleType¯isArrayLikeTypeÙ#isTypeInvalidDueToUnionDiscriminantºgetExactOptionalProperties¿getAllPossiblePropertiesOfTypesÙ(getSuggestedSymbolForNonexistentPropertyÙ#getSuggestionForNonexistentPropertyÙ,getSuggestedSymbolForNonexistentJSXAttributeÙ&getSuggestedSymbolForNonexistentSymbolÙ!getSuggestionForNonexistentSymbolÙ&getSuggestedSymbolForNonexistentModuleÙ!getSuggestionForNonexistentExportÙ+getSuggestedSymbolForNonexistentClassMember·getBaseConstraintOfType»getDefaultFromTypeParameter«resolveName¯getJsxNamespaceµgetJsxFragmentFactory¸getAccessibleSymbolChain»getTypePredicateOfSignature¹resolveExternalModuleName»resolveExternalModuleSymbol°tryGetThisTypeAt¹getTypeArgumentConstraint¸getSuggestionDiagnostics¸runWithCancellationTokenÙ3getLocalTypeParametersOfClassOrInterfaceOrTypeAlias´isDeclarationVisible´isPropertyAccessible»getTypeOnlyAliasDeclaration¿getMemberOverrideModifierStatusÙ!isTypeParameterPossiblyReferenced²getConstEnumRelate´clearConstEnumRelateµdeleteConstEnumRelateÙ$getTypeArgumentsForResolvedSignatureµgetCheckedSourceFilesÙ"collectHaveTsNoCheckFilesForLinter·clearQualifiedNameCache®isStaticRecord²isStaticSourceFileÔ  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  ÃÃÚ"import { common } from '@kit.AbilityKit';
+import Home from './Home';
+import Toolbox from './Toolbox';
+import Settings from './Settings';
+import RuisiForum from './RuisiForum';
+import Pig from './Pig';
+import { PreferenceUtil } from '../common/database/PreferenceUtil';
+
+class TabEntry {
+  title: string = '';
+  icon: Resource = $r('app.media.home');
+  selectedIcon: Resource = $r('app.media.activeHome');
+
+  constructor(title: string, icon: Resource, selectedIcon: Resource) {
+    this.title = title;
+    this.icon = icon;
+    this.selectedIcon = selectedIcon;
+  }
+}
+
+/**
+ * ä¸»ç•Œé¢ï¼šåº•éƒ¨ä¸‰ä¸ª Tab â€”â€” é¦–é¡µ / å·¥å…·ç®± / è®¾ç½®ã€‚
+ */
+@Entry
+@Component
+struct MainTabs {
+  @State currentIndex: number = 0;
+  // æ˜¯å¦åœ¨åº•éƒ¨å±•ç¤ºç¿æ€è®ºå›ï¼ˆé»˜è®¤å¼€å¯ï¼Œå¯åœ¨è®¾ç½®é¡µå…³é—­ï¼‰
+  @StorageLink('show_ruisi_tab') @Watch('onRuisiTabChange') showRuisiTab: boolean = true;
+  private prevShowRuisi: boolean = true;
+  private tabs: TabEntry[] = [
+    new TabEntry('æ ¡å›­ä¿¡æ¯', $r('app.media.home'), $r('app.media.activeHome')),
+    new TabEntry('ç¿æ€è®ºå›', $r('app.media.forum'), $r('app.media.activeForum')),
+    new TabEntry('å…¶ä»–åŠŸèƒ½', $r('app.media.toolbox'), $r('app.media.activeToolbox')),
+    new TabEntry('çŒªå›¾é‰´èµ', $r('app.media.pig'), $r('app.media.activePig')),
+    new TabEntry('è®¾ç½®', $r('app.media.mine'), $r('app.media.activeMine'))
+  ];
+
+  aboutToAppear(): void {
+    AppStorage.setOrCreate('show_ruisi_tab', PreferenceUtil.getBool('show_ruisi_tab', true));
+    this.prevShowRuisi = this.showRuisiTab;
+  }
+
+  // ç¿æ€è®ºå›å¼€å…³å˜åŒ–æ—¶ï¼ŒæŠŠå½“å‰ç´¢å¼•æ˜ å°„åˆ°æ–° tab å¸ƒå±€ä¸­çš„æ­£ç¡®ä½ç½®ï¼š
+  // æœ‰è®ºå› [æ ¡å›­0, ç¿æ€1, å…¶ä»–2, çŒªå›¾3, è®¾ç½®4]
+  // æ— è®ºå› [æ ¡å›­0, å…¶ä»–1, çŒªå›¾2, è®¾ç½®3]
+  onRuisiTabChange(): void {
+    const nowShow: boolean = this.showRuisiTab;
+    if (nowShow && !this.prevShowRuisi) {
+      // ä»â€œæ— â€åˆ°â€œæœ‰â€ï¼šç¿æ€æ’å…¥åˆ°ç´¢å¼•1ï¼Œå…¶åç´¢å¼• +1
+      if (this.currentIndex >= 1) {
+        this.currentIndex += 1;
+      }
+    } else if (!nowShow && this.prevShowRuisi) {
+      // ä»â€œæœ‰â€åˆ°â€œæ— â€ï¼šç¿æ€ç§»é™¤ï¼Œå…¶åç´¢å¼• -1
+      if (this.currentIndex > 1) {
+        this.currentIndex -= 1;
+      }
+    }
+    this.prevShowRuisi = nowShow;
+  }
+
+  onBackPress(): boolean {
+    const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+    if (ctx) {
+      ctx.terminateSelf();
+    }
+    return true;
+  }
+
+  @Builder
+  tabBuilder(item: TabEntry, index: number) {
+    Column() {
+      Image(this.currentIndex === index ? item.selectedIcon : item.icon)
+        .width(24)
+        .height(24)
+        .objectFit(ImageFit.Contain)
+      Text(item.title)
+        .fontSize(11)
+        .fontColor(this.currentIndex === index ? '#3f5f90' : '#6B6B6B')
+        .fontWeight(this.currentIndex === index ? FontWeight.Medium : FontWeight.Normal)
+        .margin({ top: 4 })
+    }
+    .justifyContent(FlexAlign.Center)
+    .width('100%')
+    .height('100%')
+  }
+
+  build() {
+    Tabs({ barPosition: BarPosition.End, index: this.currentIndex }) {
+      TabContent() {
+        Home()
+      }
+      .tabBar(this.tabBuilder(this.tabs[0], 0))
+
+      if (this.showRuisiTab) {
+        TabContent() {
+          RuisiForum()
+        }
+        .tabBar(this.tabBuilder(this.tabs[1], 1))
+      }
+
+      TabContent() {
+        Toolbox()
+      }
+      .tabBar(this.tabBuilder(this.tabs[2], this.showRuisiTab ? 2 : 1))
+
+      TabContent() {
+        Pig()
+      }
+      .tabBar(this.tabBuilder(this.tabs[3], this.showRuisiTab ? 3 : 2))
+
+      TabContent() {
+        Settings()
+      }
+      .tabBar(this.tabBuilder(this.tabs[4], this.showRuisiTab ? 4 : 3))
+    }
+    .width('100%')
+    .height('100%')
+    .barMode(BarMode.Fixed)
+    .barHeight(58)
+    .backgroundColor('#ffffff')
+    .onChange((index: number) => {
+      this.currentIndex = index;
+    })
+  }
+}
+ÀÔrD–¦./Homeª./Settings¬./RuisiForum©./Toolbox¥./PigÙ!../common/database/PreferenceUtilÔrE—ªassertions¨external¢id¤meta±moduleSideEffectsªresolvedByµsyntheticNamedExportsAÂÙ?X:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\pages\Home.etsAÃªoh-resolveÂEAÂÙCX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\pages\Settings.etsAÃªoh-resolveÂEAÂÙEX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\pages\RuisiForum.etsAÃªoh-resolveÂEAÂÙBX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\pages\Toolbox.etsAÃªoh-resolveÂEAÂÙ>X:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\pages\Pig.etsAÃªoh-resolveÂEAÂÙSX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\common\database\PreferenceUtil.etsAÃªoh-resolveÂ“ÔrF–§version¤fileªsourceRoot§sources¥names¨mappings«MainTabs.js ‘¬MainTabs.etsÜ–”   ” ” ” ” ” –”   ” ” ” ” ”   –”   ” ” ” ”! !”" "–”   ” ” ” ”% %”& &–”   ” ”
+ 
+” ” ” ˜”   ” ”	 	” ” ” ”ÌB ÌB”ÌC ÌC“”   ” ” —” ” ” ” ” +” -”) ÌC•” 	” 	” 	” 	” 	“” 
+” 
+”Ìy 
+(“” ” ”Ì 6—” ” ” 	” ” ” ” —” ” ” 	” ” ” ” —” ” ” 	” ” ”( $”) %’” ” ‘” ’” ” ‘”  ’”;  ”< !””5 ”ÌE ”ÌG ÌT”ÌK ÌX’” #”! '‘” –” ” ” ” ” ”Ìì ÌJ–”  ”  ”  ”  ”  ”Ìì  ÌL–” !” !” !” !” !”Ìì !ÌP–” "” "” "” "” "”Ìì "ÌH–” #” #” #” #” #”Ìê #ÌH‘”	 $‘” ’” 	” ’” 	” ’” <” ÌH’” <” ÌH’” &” &Ü ” '” '” '” '” '”/ '+”1 '-”? ';”Ì@ '<”ÌG 'ÌC”ÌH 'ÌD”ÌX 'ÌT”ÌZ 'ÌV”Ì^ 'ÌZ”Ì_ 'Ì[”Ì` 'Ì\”Ìa 'Ì]™” (” (” (	” (” (”! (”" (”. (*”/ (+’” )” )’” +”( +&’” ,”$ ,"’” -” -’” .” .˜” /” /
+” /” /” /!” /"”) /.”* //™” 0” 0” 0” 0” 0” 0” 0”* 0&”, 0(’” 1”( 1"˜” 2” 2
+” 2” 2”! 2”% 2”& 2 ”( 2"—” 3” 3” 3”! 3”% 3”& 3”' 3‘” 4‘”	 5™” 5” 5” 5” 5” 5”! 5”" 5 ”/ 5-”1 5/’” 6”$ 6˜” 7” 7
+” 7” 7”! 7”$ 7”% 7”' 7!—” 8” 8” 8”! 8”% 8”& 8”' 8‘” 9‘”	 :—” ;” ;” ;	” ;” ;”$ ; ”% ;!’” <” <’” >” >œ” ?” ?
+” ?” ?” ?” ?”% ?!”' ?#”( ?$”6 ?2”8 ?ÌO”9 ?ÌP”” Ì@” Ì@” Ì@” Ì@–” ÌA” ÌA	” ÌA
+” ÌA” ÌA”  ÌA‘”	 ÌB”” ÌC” ÌC” ÌC” ÌC’” ÌD” ÌD–” ÌG” ÌG” ÌG” ÌG” ÌG” ÌG*’” ÌH” ÌH
+˜” ÌH” ÌH
+” ÌS”! ÌS”" ÌS”+ ÌS”, ÌS”2 ÌS$–” ÌH” ÌH
+” ÌT” ÌT
+” ÌT” ÌT–” ÌH” ÌH
+” ÌU” ÌU” ÌU”  ÌUÜ ” ÌI” ÌI” ÌI” ÌI” ÌI”* ÌI”/ ÌI"”4 ÌI'”5 ÌI(”6 ÌI)”7 ÌI*”; ÌI.”< ÌI/”ÌH ÌI;”ÌI ÌI<”ÌJ ÌI=”ÌK ÌI>”ÌO ÌIÌB”ÌP ÌIÌC”ÌT ÌIÌG–” ÌI” ÌI” ÌJ	” ÌJ” ÌJ” ÌJ–” ÌI” ÌI” ÌK	” ÌK” ÌK” ÌK˜” ÌI” ÌI” ÌL	” ÌL” ÌL”$ ÌL”% ÌL”, ÌL#–” ÌM” ÌM
+” ÌM” ÌM” ÌM”" ÌM–” ÌM” ÌM
+” ÌN	” ÌN” ÌN” ÌNÜ ” ÌM” ÌM
+” ÌO	” ÌO” ÌO” ÌO”  ÌO”, ÌO$”1 ÌO)”6 ÌO.”7 ÌO/”8 ÌO0”9 ÌO1”ÌB ÌO:”ÌC ÌO;”ÌD ÌO<”ÌE ÌO=”ÌN ÌOÌFÜ ” ÌM” ÌM
+” ÌP	” ÌP” ÌP”  ÌP”! ÌP”- ÌP%”2 ÌP*”7 ÌP/”8 ÌP0”9 ÌP1”: ÌP2”ÌD ÌP<”ÌE ÌP=”ÌK ÌPÌC”ÌL ÌPÌD”ÌM ÌPÌE”ÌN ÌPÌF”ÌX ÌPÌP”ÌY ÌPÌQ”Ì_ ÌPÌWš” ÌM” ÌM
+” ÌQ	” ÌQ” ÌQ” ÌQ” ÌQ” ÌQ”  ÌQ”" ÌQ’” ÌM” ÌM
+’” ÌH” ÌH
+‘” ÌV‘” ÌXÜ ” ÌY” ÌY” ÌY	” ÌY”% ÌY”' ÌY”2 ÌY#”3 ÌY$”6 ÌY'”8 ÌY)”= ÌY.”? ÌY0”ÌC ÌY4”ÌD ÌY5”ÌP ÌYÌA”ÌR ÌYÌC–” ÌY” ÌY” Ìu” Ìu
+” Ìu” Ìu–” ÌY” ÌY” Ìv” Ìv” Ìv” Ìv˜” ÌY” ÌY” Ìw” Ìw” Ìw”  Ìw”! Ìw”& Ìw–” ÌY” ÌY” Ìx” Ìx” Ìx” Ìx–” ÌY” ÌY” Ìy”  Ìy”! Ìy”* Ìy™” ÌY” ÌY” Ìz” Ìz” Ìz” Ìz”  Ìz”" Ìz”$ Ìz —” Ì{” Ì{
+” Ì{”! Ì{”$ Ì{”) Ì{”* Ì{ ’” Ì|” Ì|’”4 Ì[”8 Ì[’” Ì]” Ì]” Ì]” Ì]” Ì]”# Ì]”/ Ì]”3 Ì]"”4 Ì]#”8 Ì]'”9 Ì](”: Ì])”; Ì]*”= Ì],”> Ì]-–” Ì_” Ì_
+” Ì_” Ì_”! Ì_”# Ì_’”Ì@ Ìa
+”ÌJ Ìa’”# Ìc	”) Ìc”  Ìc”$ Ìc”% Ìc”/ Ìc”; Ìc ”? Ìc$”Ì@ Ìc%”ÌD Ìc)”ÌE Ìc*”ÌF Ìc+”ÌG Ìc,”ÌI Ìc.”ÌJ Ìc/‘” Ìd‘” Ìd’”4 Ìg”; Ìg’” Ìi” ÌiÜ ” Ìi” Ìi” Ìi”# Ìi”/ Ìi”3 Ìi"”4 Ìi#”8 Ìi'”9 Ìi(”: Ìi)”; Ìi*”= Ìi,”ÌA Ìi0”ÌB Ìi1”ÌN Ìi=”ÌO Ìi>”ÌP Ìi?”ÌQ ÌiÌ@”ÌR ÌiÌA”ÌS ÌiÌB”ÌT ÌiÌC”ÌU ÌiÌD”ÌV ÌiÌE’”4 Ìl”7 Ìl’” Ìn” ÌnÜ ” Ìn” Ìn” Ìn”# Ìn”/ Ìn”3 Ìn"”4 Ìn#”8 Ìn'”9 Ìn(”: Ìn)”; Ìn*”= Ìn,”ÌA Ìn0”ÌB Ìn1”ÌN Ìn=”ÌO Ìn>”ÌP Ìn?”ÌQ ÌnÌ@”ÌR ÌnÌA”ÌS ÌnÌB”ÌT ÌnÌC”ÌU ÌnÌD”ÌV ÌnÌE’”4 Ìq”< Ìq’” Ìs” ÌsÜ ” Ìs” Ìs” Ìs”# Ìs”/ Ìs”3 Ìs"”4 Ìs#”8 Ìs'”9 Ìs(”: Ìs)”; Ìs*”= Ìs,”ÌA Ìs0”ÌB Ìs1”ÌN Ìs=”ÌO Ìs>”ÌP Ìs?”ÌQ ÌsÌ@”ÌR ÌsÌA”ÌS ÌsÌB”ÌT ÌsÌC”ÌU ÌsÌD”ÌV ÌsÌE’” ÌY” ÌY‘” Ì}ÔrG–§version¤file§sources®sourcesContent¥names¨mappingsÀ‘À‘ÀÜ‘”    ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”  	 ‘”  
+ ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”    ‘”  ! ‘”  " ‘”  # ‘”  $ ‘”  % ‘”  & ‘”  ' ‘”  ( ‘”  ) ‘”  * ‘”  + ‘”  , ‘”  - ‘”  . ‘”  / ‘”  0 ‘”  1 ‘”  2 ‘”  3 ‘”  4 ‘”  5 ‘”  6 ‘”  7 ‘”  8 ‘”  9 ‘”  : ‘”  ; ‘”  < ‘”  = ‘”  > ‘”  ? ‘”  Ì@ ‘”  ÌA ‘”  ÌB ‘”  ÌC ‘”  ÌD ‘”  ÌE ‘”  ÌF ‘”  ÌG ‘”  ÌH ‘”  ÌI ‘”  ÌJ ‘”  ÌK ‘”  ÌL ‘”  ÌM ‘”  ÌN ‘”  ÌO ‘”  ÌP ‘”  ÌQ ‘”  ÌR ‘”  ÌS ‘”  ÌT ‘”  ÌU ‘”  ÌV ‘”  ÌW ‘”  ÌX ‘”  ÌY ‘”  ÌZ ‘”  Ì[ ‘”  Ì\ ‘”  Ì] ‘”  Ì^ ‘”  Ì_ ‘”  Ì` ‘”  Ìa ‘”  Ìb ‘”  Ìc ‘”  Ìd ‘”  Ìe ‘”  Ìf ‘”  Ìg ‘”  Ìh ‘”  Ìi ‘”  Ìj ‘”  Ìk ‘”  Ìl ‘”  Ìm ‘”  Ìn ‘”  Ìo ‘”  Ìp ‘”  Ìq ‘”  Ìr ‘”  Ìs ‘”  Ìt ‘”  Ìu ‘”  Ìv ‘”  Ìw ‘”  Ìx ‘”  Ìy ‘”  Ìz ‘”  Ì{ ‘”  Ì| ‘”  Ì} ‘”  Ì~ ‘”  Ì ‘”  Ì€ ‘”  Ì ‘”  Ì‚ ‘”  Ìƒ ‘”  Ì„ ‘”  Ì… ‘”  Ì† ‘”  Ì‡ ‘”  Ìˆ ‘”  Ì‰ ‘”  ÌŠ ‘”  Ì‹ ‘”  ÌŒ ‘”  Ì ‘”  Ì ‘”  Ì ‘”  Ì ‘”  Ì‘ ‘”  Ì’ ‘”  Ì“ ‘”  Ì” ‘”  Ì• ‘”  Ì– ‘”  Ì— ‘”  Ì˜ ‘”  Ì™ ‘”  Ìš ‘”  Ì› ‘”  Ìœ ‘”  Ì ‘”  Ì ‘”  ÌŸ ‘”  Ì  ‘”  Ì¡ ‘”  Ì¢ ‘”  Ì£ ‘”  Ì¤ ‘”  Ì¥ ‘”  Ì¦ ‘”  Ì§ ‘”  Ì¨ ‘”  Ì© ‘”  Ìª ‘”  Ì« ‘”  Ì¬ ‘”  Ì­ ‘”  Ì® ‘”  Ì¯ ‘”  Ì° ‘”  Ì± ‘”  Ì² ‘”  Ì³ ‘”  Ì´ ‘”  Ìµ ‘”  Ì¶ ‘”  Ì· ‘”  Ì¸ ‘”  Ì¹ ‘”  Ìº ‘”  Ì» ‘”  Ì¼ ‘”  Ì½ ‘”  Ì¾ ‘”  Ì¿ ‘”  ÌÀ ‘”  ÌÁ ‘”  ÌÂ ‘”  ÌÃ ‘”  ÌÄ ‘”  ÌÅ ‘”  ÌÆ ‘”  ÌÇ ‘”  ÌÈ ‘”  ÌÉ ‘”  ÌÊ ‘”  ÌË ‘”  ÌÌ ‘”  ÌÍ ‘”  ÌÎ ‘”  ÌÏ ‘”  ÌĞ ‘”  ÌÑ ‘”  ÌÒ ‘”  ÌÓ ‘”  ÌÔ ‘”  ÌÕ ‘”  ÌÖ ‘”  Ì× ‘”  ÌØ ‘”  ÌÙ ‘”  ÌÚ ‘”  ÌÛ ‘”  ÌÜ ‘”  Ìİ ‘”  ÌŞ ‘”  Ìß ‘”  Ìà ‘”  Ìá ‘”  Ìâ ‘”  Ìã ‘”  Ìä ‘”  Ìå ‘”  Ìæ ‘”  Ìç ‘”  Ìè ‘”  Ìé ‘”  Ìê ‘”  Ìë ‘”  Ìì ‘”  Ìí ‘”  Ìî ‘”  Ìï ‘”  Ìğ ‘”  Ìñ ‘”  Ìò ‘”  Ìó ‘”  Ìô ‘”  Ìõ ‘”  Ìö ‘”  Ì÷ ‘”  Ìø ‘”  Ìù ‘”  Ìú ‘”  Ìû ‘”  Ìü ‘”  Ìı ‘”  Ìş ‘”  Ìÿ ‘”  Í  ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í	 ‘”  Í
+ ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ÔrH’§missing¦pluginÃ¦genAbcÂÔ  ÔrI”²dynamicImportCache¹exportAllDeclarationCache»exportNamedDeclarationCache«importCache–ÔrJ•¤type¥start£endªspecifiers¦source±ImportDeclarationÌ€Ìš‘ÔrK”¤type¥start£end¥local¶ImportDefaultSpecifierÌ‡Ì‹ÔrL”¤type¥start£end¤nameªIdentifierÌ‡Ì‹¤HomeÔrM•¤type¥start£end¥value£raw§LiteralÌ‘Ì™¦./Home¨'./Home'J±ImportDeclarationÌœÌ¼‘K¶ImportDefaultSpecifierÌ£ÌªLªIdentifierÌ£Ìª§ToolboxM§LiteralÌ°Ì»©./Toolbox«'./Toolbox'J±ImportDeclarationÌ¾Ìà‘K¶ImportDefaultSpecifierÌÅÌÍLªIdentifierÌÅÌÍ¨SettingsM§LiteralÌÓÌßª./Settings¬'./Settings'J±ImportDeclarationÌâÍ‘K¶ImportDefaultSpecifierÌéÌóLªIdentifierÌéÌóªRuisiForumM§LiteralÌùÍ¬./RuisiForum®'./RuisiForum'J±ImportDeclarationÍ
+Í"‘K¶ImportDefaultSpecifierÍÍLªIdentifierÍÍ£PigM§LiteralÍÍ!¥./Pig§'./Pig'J±ImportDeclarationÍ$Íg‘ÔrN•¤type¥start£end¨imported¥local¯ImportSpecifierÍ-Í;LªIdentifierÍ-Í;®PreferenceUtilLªIdentifierÍ-Í;®PreferenceUtilM§LiteralÍCÍfÙ!../common/database/PreferenceUtilÙ#'../common/database/PreferenceUtil'

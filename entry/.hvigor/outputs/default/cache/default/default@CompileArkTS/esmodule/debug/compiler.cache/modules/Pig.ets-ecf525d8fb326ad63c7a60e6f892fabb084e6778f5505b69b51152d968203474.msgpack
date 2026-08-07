@@ -1,0 +1,572 @@
+Ôr@Ÿªassertions¤code´customTransformCache¬dependencies¢id¤meta±moduleSideEffects¬originalCode±originalSourcemap«resolvedIds®sourcemapChainµsyntheticNamedExportsµtransformDependencies®transformFiles¨cacheAstÔrAÚ1if (!("finalizeConstruction" in ViewPU.prototype)) {
+    Reflect.set(ViewPU.prototype, "finalizeConstruction", () => { });
+}
+import { PighubSession } from '../services/PighubSession';
+export default class Pig extends ViewPU {
+    constructor(parent, params, __localStorage, elmtId = -1, paramsLambda = undefined, extraInfo) {
+        super(parent, __localStorage, elmtId, extraInfo);
+        if (typeof paramsLambda === "function") {
+            this.paramsGenerator_ = paramsLambda;
+        }
+        this.__images = new ObservedPropertyObjectPU([], this, "images");
+        this.__index = new ObservedPropertySimplePU(0, this, "index");
+        this.__loading = new ObservedPropertySimplePU(true, this, "loading");
+        this.__errorText = new ObservedPropertySimplePU('', this, "errorText");
+        this.setInitiallyProvidedValue(params);
+        this.finalizeConstruction();
+    }
+    setInitiallyProvidedValue(params) {
+        if (params.images !== undefined) {
+            this.images = params.images;
+        }
+        if (params.index !== undefined) {
+            this.index = params.index;
+        }
+        if (params.loading !== undefined) {
+            this.loading = params.loading;
+        }
+        if (params.errorText !== undefined) {
+            this.errorText = params.errorText;
+        }
+    }
+    updateStateVars(params) {
+    }
+    purgeVariableDependenciesOnElmtId(rmElmtId) {
+        this.__images.purgeDependencyOnElmtId(rmElmtId);
+        this.__index.purgeDependencyOnElmtId(rmElmtId);
+        this.__loading.purgeDependencyOnElmtId(rmElmtId);
+        this.__errorText.purgeDependencyOnElmtId(rmElmtId);
+    }
+    aboutToBeDeleted() {
+        this.__images.aboutToBeDeleted();
+        this.__index.aboutToBeDeleted();
+        this.__loading.aboutToBeDeleted();
+        this.__errorText.aboutToBeDeleted();
+        SubscriberManager.Get().delete(this.id__());
+        this.aboutToBeDeletedInternal();
+    }
+    get images() {
+        return this.__images.get();
+    }
+    set images(newValue) {
+        this.__images.set(newValue);
+    }
+    get index() {
+        return this.__index.get();
+    }
+    set index(newValue) {
+        this.__index.set(newValue);
+    }
+    get loading() {
+        return this.__loading.get();
+    }
+    set loading(newValue) {
+        this.__loading.set(newValue);
+    }
+    get errorText() {
+        return this.__errorText.get();
+    }
+    set errorText(newValue) {
+        this.__errorText.set(newValue);
+    }
+    aboutToAppear() {
+        this.loadData();
+    }
+    async loadData() {
+        this.loading = true;
+        this.errorText = '';
+        try {
+            this.images = await PighubSession.getInstance().getPigImages();
+            if (this.images.length === 0) {
+                this.errorText = 'æš‚æ—¶æ²¡æœ‰çŒªå›¾';
+            }
+            else {
+                this.index = Math.floor(Math.random() * this.images.length);
+            }
+        }
+        catch (e) {
+            this.errorText = String(e);
+        }
+        this.loading = false;
+    }
+    changePig() {
+        if (this.images.length > 1) {
+            let next = this.index;
+            while (next === this.index) {
+                next = Math.floor(Math.random() * this.images.length);
+            }
+            this.index = next;
+        }
+    }
+    savePig() {
+        if (this.images.length === 0) {
+            return;
+        }
+        try {
+            const ctx = this.getUIContext().getHostContext();
+            if (ctx) {
+                ctx.openLink(this.images[this.index].url);
+            }
+        }
+        catch (e) {
+        }
+    }
+    initialRender() {
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Column.create();
+            Column.width('100%');
+            Column.height('100%');
+            Column.backgroundColor('#fefefe');
+        }, Column);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Row.create();
+            Row.width('100%');
+            Row.height(52);
+            Row.backgroundColor('#fefefe');
+            Row.shadow({ radius: 3, color: '#0A000000', offsetY: 1 });
+        }, Row);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Text.create('çŒªå›¾é‰´èµ');
+            Text.fontSize(20);
+            Text.fontWeight(FontWeight.Bold);
+            Text.fontColor('#182431');
+            Text.margin({ left: 20 });
+        }, Text);
+        Text.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Blank.create();
+        }, Blank);
+        Blank.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Image.create({ "id": 16777376, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" });
+            Image.width(24);
+            Image.height(24);
+            Image.objectFit(ImageFit.Contain);
+            Image.margin({ right: 18 });
+            Image.onClick(() => {
+                this.loadData();
+            });
+        }, Image);
+        Row.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            If.create();
+            if (this.loading) {
+                this.ifElseBranchUpdateFunction(0, () => {
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Column.create();
+                        Column.width('100%');
+                        Column.layoutWeight(1);
+                        Column.justifyContent(FlexAlign.Center);
+                    }, Column);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        LoadingProgress.create();
+                        LoadingProgress.width(36);
+                        LoadingProgress.height(36);
+                        LoadingProgress.color('#3f5f90');
+                    }, LoadingProgress);
+                    Column.pop();
+                });
+            }
+            else if (this.errorText.length > 0 || this.images.length === 0) {
+                this.ifElseBranchUpdateFunction(1, () => {
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Column.create();
+                        Column.width('100%');
+                        Column.layoutWeight(1);
+                        Column.justifyContent(FlexAlign.Center);
+                        Column.padding({ left: 24, right: 24 });
+                    }, Column);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create('æœ¬ç¨‹åºå°†å¼€å‘ä¸€ä¸ªæ–°ä¸»é¡µï¼Œç›®å‰å…ˆç”¨çŒªå›¾ç§€å ä½ï¼Œç©å¾—æ„‰å¿«');
+                        Text.fontSize(13);
+                        Text.fontColor('#667085');
+                        Text.textAlign(TextAlign.Center);
+                    }, Text);
+                    Text.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Image.create({ "id": 16777368, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" });
+                        Image.width(48);
+                        Image.height(48);
+                        Image.objectFit(ImageFit.Contain);
+                        Image.margin({ top: 12 });
+                    }, Image);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create('Failed to fetch a pig :(');
+                        Text.fontSize(13);
+                        Text.fontColor('#667085');
+                        Text.textAlign(TextAlign.Center);
+                        Text.margin({ top: 12 });
+                    }, Text);
+                    Text.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Button.createWithLabel('Try Again');
+                        Button.fontSize(14);
+                        Button.height(40);
+                        Button.backgroundColor('#3f5f90');
+                        Button.fontColor('#ffffff');
+                        Button.margin({ top: 16 });
+                        Button.onClick(() => {
+                            this.loadData();
+                        });
+                    }, Button);
+                    Button.pop();
+                    Column.pop();
+                });
+            }
+            else {
+                this.ifElseBranchUpdateFunction(2, () => {
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Column.create();
+                        Column.width('100%');
+                        Column.layoutWeight(1);
+                    }, Column);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create('æœ¬ç¨‹åºå°†å¼€å‘ä¸€ä¸ªæ–°ä¸»é¡µï¼Œç›®å‰å…ˆç”¨çŒªå›¾ç§€å ä½ï¼Œç©å¾—æ„‰å¿«');
+                        Text.fontSize(13);
+                        Text.fontColor('#667085');
+                        Text.textAlign(TextAlign.Center);
+                        Text.margin({ top: 16 });
+                    }, Text);
+                    Text.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Column.create();
+                        Column.width('80%');
+                        Column.aspectRatio(1);
+                        Column.clip(true);
+                        Column.borderRadius(12);
+                        Column.margin({ top: 16 });
+                    }, Column);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Image.create(this.images[this.index].url);
+                        Image.width('100%');
+                        Image.height('100%');
+                        Image.objectFit(ImageFit.Contain);
+                    }, Image);
+                    Column.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create(this.images[this.index].title.length > 0 ? this.images[this.index].title : 'æ— æ ‡é¢˜');
+                        Text.fontSize(16);
+                        Text.fontWeight(FontWeight.Medium);
+                        Text.fontColor('#182431');
+                        Text.textAlign(TextAlign.Center);
+                        Text.margin({ top: 8, left: 24, right: 24 });
+                    }, Text);
+                    Text.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Button.createWithLabel('Change A Pig');
+                        Button.fontSize(14);
+                        Button.height(42);
+                        Button.backgroundColor('#fefefe');
+                        Button.fontColor('#3f5f90');
+                        Button.border({ width: 1, color: '#3f5f90' });
+                        Button.margin({ top: 24 });
+                        Button.onClick(() => {
+                            this.changePig();
+                        });
+                    }, Button);
+                    Button.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Button.createWithLabel('Save this Pig');
+                        Button.fontSize(14);
+                        Button.height(42);
+                        Button.backgroundColor('#fefefe');
+                        Button.fontColor('#3f5f90');
+                        Button.border({ width: 1, color: '#3f5f90' });
+                        Button.margin({ top: 12 });
+                        Button.onClick(() => {
+                            this.savePig();
+                        });
+                    }, Button);
+                    Button.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Blank.create();
+                        Blank.height(20);
+                    }, Blank);
+                    Blank.pop();
+                    Column.pop();
+                });
+            }
+        }, If);
+        If.pop();
+        Column.pop();
+    }
+    rerender() {
+        this.updateDirtyElements();
+    }
+}
+//# sourceMappingURL=Pig.js.mapÂ‘ÙKX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\services\PighubSession.etsÙ>X:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\pages\Pig.etsÔrBœªmoduleName±isLocalDependency¯isNodeEntryFile§pkgPath±belongProjectPath§pkgNameªpkgVersion±dependencyPkgInfo¯hostModulesInfo°belongModulePath§checker¬shouldEmitJs¥entryÃÂÙ#X:\8.6XDYouhm\XDYou_HarmonyOS\entry½X:\8.6XDYouhm\XDYou_HarmonyOS¥entry¥1.0.0Ô  ‘ÔrC’²hostDependencyName®hostModuleName¥./Pig¥entryÙ#X:\8.6XDYouhm\XDYou_HarmonyOS\entryÔrDÜ ®¬getNodeCount²getIdentifierCount®getSymbolCount¬getTypeCountµgetInstantiationCountµgetRelationCacheSizes±isUndefinedSymbol±isArgumentsSymbol¯isUnknownSymbol¯getMergedSymbol®getDiagnostics´getGlobalDiagnostics´getRecursionIdentity¶getUnmatchedProperties¹getTypeOfSymbolAtLocation¯getTypeOfSymbolÙ(getSymbolsOfParameterPropertyDeclaration·getDeclaredTypeOfSymbol³getPropertiesOfType±getPropertyOfTypeÙ"getPrivateIdentifierPropertyOfType·getTypeOfPropertyOfType²getIndexInfoOfType³getIndexInfosOfTypeºgetIndexInfosOfIndexSymbol³getSignaturesOfType²getIndexTypeOfType¬getIndexType¬getBaseTypes¸getBaseTypeOfLiteralType®getWidenedType³getTypeFromTypeNode°getParameterTypeÙ$getParameterIdentifierNameAtPosition¸getPromisedTypeOfPromise®getAwaitedType¸getReturnTypeOfSignature®isNullableType¯getNullableType²getNonNullableType²getNonOptionalType°getTypeArguments®typeToTypeNodeÙ$indexInfoToIndexSignatureDeclaration¿signatureToSignatureDeclaration²symbolToEntityName²symbolToExpression¬symbolToNodeÙ!symbolToTypeParameterDeclarations¼symbolToParameterDeclarationºtypeParameterToDeclaration±getSymbolsInScope³getSymbolAtLocation·getIndexInfosAtLocationÙ!getShorthandAssignmentValueSymbolÙ#getExportSpecifierLocalTargetSymbol·getExportSymbolOfSymbol±getTypeAtLocationºgetTypeAtLocationForLinterÙ tryGetTypeAtLocationWithoutCheckºgetTypeOfAssignmentPatternÙ*getPropertySymbolOfDestructuringAssignment±signatureToString¬typeToString®symbolToStringµtypePredicateToString®writeSignature©writeType«writeSymbol²writeTypePredicate¼getAugmentedPropertiesOfType®getRootSymbols²getSymbolOfExpando±getContextualTypeÙ(getContextualTypeForObjectLiteralElementÙ#getContextualTypeForArgumentAtIndexÙ getContextualTypeForJsxAttribute²isContextSensitiveÙ!getTypeOfPropertyOfContextualTypeµgetFullyQualifiedNameÙ#tryGetResolvedSignatureWithoutCheck´getResolvedSignatureÙ/getResolvedSignatureForStringLiteralCompletionsÙ$getResolvedSignatureForSignatureHelpµgetExpandedParameters¹hasEffectiveRestParameterºcontainsArgumentsReference°getConstantValueµisValidPropertyAccessÙ#isValidPropertyAccessForCompletions»getSignatureFromDeclarationºisImplementationOfOverload¹getImmediateAliasedSymbol°getAliasedSymbol¯getEmitResolver²getExportsOfModule¿getExportsAndPropertiesOfModuleÙ forEachExportAndPropertyOfModule¯getSymbolWalker±getAmbientModules¹getJsxIntrinsicTagNamesAt³isOptionalParameter»tryGetMemberInModuleExportsÙ(tryGetMemberInModuleExportsAndProperties´tryFindAmbientModuleÙ(tryFindAmbientModuleWithoutAugmentations¯getApparentType¬getUnionType²isTypeAssignableTo³createAnonymousType¯createSignature¬createSymbol¯createIndexInfoªgetAnyType­getStringType­getNumberType±createPromiseType¯createArrayType¹getElementTypeOfArrayType®getBooleanType¬getFalseType«getTrueType«getVoidType°getUndefinedType«getNullType¯getESSymbolType¬getNeverType¯getOptionalType®getPromiseType²getPromiseLikeType´getAsyncIterableType²isSymbolAccessible«isArrayType«isTupleType¯isArrayLikeTypeÙ#isTypeInvalidDueToUnionDiscriminantºgetExactOptionalProperties¿getAllPossiblePropertiesOfTypesÙ(getSuggestedSymbolForNonexistentPropertyÙ#getSuggestionForNonexistentPropertyÙ,getSuggestedSymbolForNonexistentJSXAttributeÙ&getSuggestedSymbolForNonexistentSymbolÙ!getSuggestionForNonexistentSymbolÙ&getSuggestedSymbolForNonexistentModuleÙ!getSuggestionForNonexistentExportÙ+getSuggestedSymbolForNonexistentClassMember·getBaseConstraintOfType»getDefaultFromTypeParameter«resolveName¯getJsxNamespaceµgetJsxFragmentFactory¸getAccessibleSymbolChain»getTypePredicateOfSignature¹resolveExternalModuleName»resolveExternalModuleSymbol°tryGetThisTypeAt¹getTypeArgumentConstraint¸getSuggestionDiagnostics¸runWithCancellationTokenÙ3getLocalTypeParametersOfClassOrInterfaceOrTypeAlias´isDeclarationVisible´isPropertyAccessible»getTypeOnlyAliasDeclaration¿getMemberOverrideModifierStatusÙ!isTypeParameterPossiblyReferenced²getConstEnumRelate´clearConstEnumRelateµdeleteConstEnumRelateÙ$getTypeArgumentsForResolvedSignatureµgetCheckedSourceFilesÙ"collectHaveTsNoCheckFilesForLinter·clearQualifiedNameCache®isStaticRecord²isStaticSourceFileÔ  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  ÃÃÚ†ï»¿import { common } from '@kit.AbilityKit';
+import { PighubSession, PigHubImage } from '../services/PighubSession';
+
+/**
+ * çŒªå›¾é‰´èµï¼ˆå¯¹æ ‡ Flutter PigPageï¼‰ï¼š
+ * æ‹‰å–ä¸€æ‰¹çŒªå›¾ï¼Œéšæœºå±•ç¤ºä¸€å¼ ï¼Œå¯æ¢ä¸€å¼  / æ‰“å¼€åŸå›¾ã€‚
+ */
+@Component
+export default struct Pig {
+  @State images: PigHubImage[] = [];
+  @State index: number = 0;
+  @State loading: boolean = true;
+  @State errorText: string = '';
+
+  aboutToAppear(): void {
+    this.loadData();
+  }
+
+  private async loadData(): Promise<void> {
+    this.loading = true;
+    this.errorText = '';
+    try {
+      this.images = await PighubSession.getInstance().getPigImages();
+      if (this.images.length === 0) {
+        this.errorText = 'æš‚æ—¶æ²¡æœ‰çŒªå›¾';
+      } else {
+        this.index = Math.floor(Math.random() * this.images.length);
+      }
+    } catch (e) {
+      this.errorText = String(e);
+    }
+    this.loading = false;
+  }
+
+  private changePig(): void {
+    if (this.images.length > 1) {
+      let next: number = this.index;
+      while (next === this.index) {
+        next = Math.floor(Math.random() * this.images.length);
+      }
+      this.index = next;
+    }
+  }
+
+  private savePig(): void {
+    if (this.images.length === 0) {
+      return;
+    }
+    try {
+      const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      if (ctx) {
+        ctx.openLink(this.images[this.index].url);
+      }
+    } catch (e) {
+    }
+  }
+
+  build() {
+    Column() {
+      Row() {
+        Text('çŒªå›¾é‰´èµ')
+          .fontSize(20)
+          .fontWeight(FontWeight.Bold)
+          .fontColor('#182431')
+          .margin({ left: 20 })
+        Blank()
+        Image($r('app.media.refresh'))
+          .width(24)
+          .height(24)
+          .objectFit(ImageFit.Contain)
+          .margin({ right: 18 })
+          .onClick(() => {
+            this.loadData();
+          })
+      }
+      .width('100%')
+      .height(52)
+      .backgroundColor('#fefefe')
+      .shadow({ radius: 3, color: '#0A000000', offsetY: 1 })
+
+      if (this.loading) {
+        Column() {
+          LoadingProgress()
+            .width(36)
+            .height(36)
+            .color('#3f5f90')
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .justifyContent(FlexAlign.Center)
+      } else if (this.errorText.length > 0 || this.images.length === 0) {
+        Column() {
+          Text('æœ¬ç¨‹åºå°†å¼€å‘ä¸€ä¸ªæ–°ä¸»é¡µï¼Œç›®å‰å…ˆç”¨çŒªå›¾ç§€å ä½ï¼Œç©å¾—æ„‰å¿«')
+            .fontSize(13)
+            .fontColor('#667085')
+            .textAlign(TextAlign.Center)
+          Image($r('app.media.picture'))
+            .width(48)
+            .height(48)
+            .objectFit(ImageFit.Contain)
+            .margin({ top: 12 })
+          Text('Failed to fetch a pig :(')
+            .fontSize(13)
+            .fontColor('#667085')
+            .textAlign(TextAlign.Center)
+            .margin({ top: 12 })
+          Button('Try Again')
+            .fontSize(14)
+            .height(40)
+            .backgroundColor('#3f5f90')
+            .fontColor('#ffffff')
+            .margin({ top: 16 })
+            .onClick(() => {
+              this.loadData();
+            })
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .justifyContent(FlexAlign.Center)
+        .padding({ left: 24, right: 24 })
+      } else {
+        Column() {
+          Text('æœ¬ç¨‹åºå°†å¼€å‘ä¸€ä¸ªæ–°ä¸»é¡µï¼Œç›®å‰å…ˆç”¨çŒªå›¾ç§€å ä½ï¼Œç©å¾—æ„‰å¿«')
+            .fontSize(13)
+            .fontColor('#667085')
+            .textAlign(TextAlign.Center)
+            .margin({ top: 16 })
+
+          Column() {
+            Image(this.images[this.index].url)
+              .width('100%')
+              .height('100%')
+              .objectFit(ImageFit.Contain)
+          }
+          .width('80%')
+          .aspectRatio(1)
+          .clip(true)
+          .borderRadius(12)
+          .margin({ top: 16 })
+
+          Text(this.images[this.index].title.length > 0 ? this.images[this.index].title : 'æ— æ ‡é¢˜')
+            .fontSize(16)
+            .fontWeight(FontWeight.Medium)
+            .fontColor('#182431')
+            .textAlign(TextAlign.Center)
+            .margin({ top: 8, left: 24, right: 24 })
+
+          Button('Change A Pig')
+            .fontSize(14)
+            .height(42)
+            .backgroundColor('#fefefe')
+            .fontColor('#3f5f90')
+            .border({ width: 1, color: '#3f5f90' })
+            .margin({ top: 24 })
+            .onClick(() => {
+              this.changePig();
+            })
+
+          Button('Save this Pig')
+            .fontSize(14)
+            .height(42)
+            .backgroundColor('#fefefe')
+            .fontColor('#3f5f90')
+            .border({ width: 1, color: '#3f5f90' })
+            .margin({ top: 12 })
+            .onClick(() => {
+              this.savePig();
+            })
+
+          Blank().height(20)
+        }
+        .width('100%')
+        .layoutWeight(1)
+      }
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor('#fefefe')
+  }
+}
+ÀÔrE‘¹../services/PighubSessionÔrF—ªassertions¨external¢id¤meta±moduleSideEffectsªresolvedByµsyntheticNamedExportsAÂÙKX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\services\PighubSession.etsAÃªoh-resolveÂ“ÔrG–§version¤fileªsourceRoot§sources¥names¨mappings¦Pig.js ‘§Pig.etsÜ$˜”   ” ”	 	” ” %” +”9 ÌF”: ÌG–”   ” ” ” ” ” ‘”  ’”5 	!”7 	#’”4 
+”5 
+’”6 ”:  ’”8 ”: ‘” ÌG’” 		” 	’” 		” 	’” 
+	” 
+’” 
+	” 
+’” 	” ’” 	” ’” 	” ’” 	” ’” ” –” ” ” 	” ” ” ’” ” ”” 
+”	 ”
+ ” —” ” ” 	” ” ” ” —” ” ” 	” ” ” ” ’” ” ” ” 
+” ” ” ”  ”- '”. (”9 3”; 5”< 6”ÌH ÌB”ÌJ ÌD”ÌK ÌEš” ” 
+” ” ” ” ”" ”' !”( "”* $—” ” ” ” ”! ”) !”* "‘” ‘” Ü ” ” ” ” ” ”! ”" ”' ”(  ”, $”- %”3 +”5 -”8 0”< 4”= 5”ÌC ;”ÌD <”ÌJ ÌB”ÌK ÌC”ÌL ÌD‘” ‘”	 ”” ” ” ” š” ” 
+” ” ” ”# ”$ ”% ”&  ”' !‘”	 —” ” ” 	” ” ” ” ’”  ”  ’” "
+” "š” #” #” #” #” #” #” #”! #”" #”$ # ˜” $” $
+” $” $” $” $”! $#”" $$˜” %” %” %” %”  %”! %”& % ”( %"Ü ” &” &” &” &” &”! &”" &”& &”' &”- &%”/ &'”2 &*”6 &.”7 &/”= &5”> &6”ÌD &<”ÌE &=”ÌF &>‘” '—” (” (
+” (” (” (” (” (‘”	 )’” *” *’” ,
+” ,š” -” -” -” -” -” -” -”# -”$ - ”& -"’” .” .‘”	 /’” 0” 0œ” 1” 1” 1” 1” 1” 1”) 1#”+ 1%”, 1&”: 14”< 1ÌQ”= 1ÌR”” 2” 2
+” 2” 2Ü ” 3” 3” 3” 3” 3”! 3”" 3”( 3 ”) 3!”- 3%”. 3&”3 3+”4 3,”5 3-”8 30”9 31”: 32‘” 4‘”	 5”” 5” 5” 5” 5‘”	 6’” 7” 7‘” 9’” :” :
+–” :” :
+” Ì¯” Ì¯
+” Ì¯” Ì¯–” :” :
+” Ì°” Ì°” Ì°”  Ì°–” :” :
+” Ì±”" Ì±”# Ì±”, Ì±’” ;” ;	–” ;” ;	” ÌK” ÌK” ÌK” ÌK–” ;” ;	” ÌL” ÌL” ÌL” ÌL–” ;” ;	” ÌM” ÌM”  ÌM”) ÌM Ü ” ;” ;	” ÌN” ÌN” ÌN” ÌN” ÌN”! ÌN”" ÌN”$ ÌN”) ÌN ”+ ÌN"”6 ÌN-”8 ÌN/”? ÌN6”ÌA ÌN8”ÌB ÌN9”ÌD ÌN;”” <” <” <” <–” <” <” =” =” =” =˜” <” <” >” >” >”& > ”' >!”+ >%–” <” <” ?” ?” ?”$ ?š” <” <” Ì@” Ì@” Ì@” Ì@” Ì@”  Ì@”" Ì@”$ Ì@’” <” <’” ÌA” ÌA’” ÌA” ÌA’” ÌB” ÌB–” ÌB” ÌB” ÌC” ÌC” ÌC” ÌC–” ÌB” ÌB” ÌD” ÌD” ÌD” ÌD˜” ÌB” ÌB” ÌE” ÌE” ÌE”$ ÌE”% ÌE”, ÌE%š” ÌB” ÌB” ÌF” ÌF” ÌF” ÌF”  ÌF”" ÌF”$ ÌF”& ÌF—” ÌB” ÌB” ÌG” ÌG” ÌG” ÌG” ÌG–” ÌH” ÌH” ÌH” ÌH” ÌH”  ÌH’” ÌI
+” ÌI’” ;” ;	–” ÌP” ÌP
+” ÌP” ÌP” ÌP” ÌP’” ÌQ” ÌQ–” ÌQ” ÌQ” ÌW	”$ ÌW”% ÌW”+ ÌW–” ÌQ” ÌQ” ÌX	”+ ÌX”, ÌX”- ÌX˜” ÌQ” ÌQ” ÌY	”- ÌY”. ÌY”7 ÌY!”8 ÌY"”> ÌY(’” ÌR
+”' ÌR–” ÌR
+”' ÌR”( ÌS”- ÌS”. ÌS”0 ÌS–” ÌR
+”' ÌR”( ÌT”. ÌT”/ ÌT”1 ÌT–” ÌR
+”' ÌR”( ÌU”- ÌU”. ÌU”7 ÌU’” ÌQ” ÌQ‘” ÌZÜ ” ÌZ” ÌZ” ÌZ” ÌZ”# ÌZ”$ ÌZ ”* ÌZ&”- ÌZ)”. ÌZ*”2 ÌZ.”6 ÌZ2”7 ÌZ3”= ÌZ9”> ÌZ:”ÌD ÌZÌ@”ÌI ÌZÌE”ÌJ ÌZÌF”ÌL ÌZÌH’” Ì[” Ì[–” Ì[” Ì[” Ìt	”$ Ìt”% Ìt”+ Ìt–” Ì[” Ì[” Ìu	”+ Ìu”, Ìu”- Ìu˜” Ì[” Ì[” Ìv	”- Ìv”. Ìv”7 Ìv!”8 Ìv"”> Ìv(” Ì[” Ì[” Ìw	”& Ìw”' Ìw”) Ìw”- Ìw”/ Ìw”1 Ìw”3 Ìw”8 Ìw"”: Ìw$”< Ìw&”> Ìw(”” Ì\
+” Ì\”$ Ì\”Ì@ Ì\+–” Ì\
+” Ì\” Ì]”% Ì]”& Ì]”( Ì]–” Ì\
+” Ì\” Ì^”& Ì^”' Ì^”0 Ì^ ˜” Ì\
+” Ì\” Ì_”& Ì_”' Ì_”0 Ì_ ”1 Ì_!”7 Ì_'’” Ì\
+” Ì\’” Ì`
+” Ì`–” Ì`
+” Ì`” Ìa”# Ìa”$ Ìa”& Ìa–” Ì`
+” Ì`” Ìb”$ Ìb”% Ìb”' Ìb˜” Ì`
+” Ì`” Ìc”' Ìc”( Ìc”0 Ìc”1 Ìc ”8 Ìc'š” Ì`
+” Ì`” Ìd”$ Ìd”% Ìd”' Ìd”* Ìd”, Ìd”. Ìd”0 Ìd”” Ìe
+” Ìe”$ Ìe”> Ìe)–” Ìe
+” Ìe” Ìf”% Ìf”& Ìf”( Ìf–” Ìe
+” Ìe” Ìg”& Ìg”' Ìg”0 Ìg ˜” Ìe
+” Ìe” Ìh”& Ìh”' Ìh”0 Ìh ”1 Ìh!”7 Ìh'š” Ìe
+” Ìe” Ìi”# Ìi”$ Ìi”& Ìi”) Ìi”+ Ìi”- Ìi”/ Ìi’” Ìe
+” Ìe”” Ìj
+” Ìj”/ Ìj”: Ìj–” Ìj
+” Ìj” Ìk”' Ìk”( Ìk”* Ìk–” Ìj
+” Ìj” Ìl”% Ìl”& Ìl”( Ìl–” Ìj
+” Ìj” Ìm”. Ìm”/ Ìm”8 Ìm&–” Ìj
+” Ìj” Ìn”( Ìn”) Ìn”2 Ìn š” Ìj
+” Ìj” Ìo”% Ìo”& Ìo”( Ìo”+ Ìo”- Ìo”/ Ìo”1 Ìo—” Ìj
+” Ìj” Ìp”& Ìp”' Ìp”* Ìp”, Ìp–” Ìq”  Ìq”! Ìq”) Ìq”+ Ìq”, Ìq’” Ìr” Ìr’” Ìj
+” Ìj’” Ì[” Ì[‘” Ìx‘” Ìx’” Ìy” Ìy–” Ìy” Ìy” Ì«	”$ Ì«”% Ì«”+ Ì«–” Ìy” Ìy” Ì¬	”+ Ì¬”, Ì¬”- Ì¬”” Ìz
+” Ìz”$ Ìz”Ì@ Ìz+–” Ìz
+” Ìz” Ì{”% Ì{”& Ì{”( Ì{–” Ìz
+” Ìz” Ì|”& Ì|”' Ì|”0 Ì| ˜” Ìz
+” Ìz” Ì}”& Ì}”' Ì}”0 Ì} ”1 Ì}!”7 Ì}'š” Ìz
+” Ìz” Ì~”# Ì~”$ Ì~”& Ì~”) Ì~”+ Ì~”- Ì~”/ Ì~’” Ìz
+” Ìz’” Ì€
+” Ì€–” Ì€
+” Ì€” Ì†”$ Ì†”% Ì†”* Ì†–” Ì€
+” Ì€” Ì‡”* Ì‡”+ Ì‡”, Ì‡–” Ì€
+” Ì€” Ìˆ”# Ìˆ”$ Ìˆ”( Ìˆ–” Ì€
+” Ì€” Ì‰”+ Ì‰”, Ì‰”. Ì‰š” Ì€
+” Ì€” ÌŠ”% ÌŠ”& ÌŠ”( ÌŠ”+ ÌŠ”- ÌŠ”/ ÌŠ”1 ÌŠ” Ì” Ì”% Ì”) Ì”* Ì”0 Ì”1 Ì”5 Ì"”6 Ì#”; Ì(”< Ì)”= Ì*”Ì@ Ì-–” Ì” Ì” Ì‚”# Ì‚”$ Ì‚”* Ì‚–” Ì” Ì” Ìƒ”$ Ìƒ”% Ìƒ”+ Ìƒ˜” Ì” Ì” Ì„”' Ì„”( Ì„”0 Ì„!”1 Ì„"”8 Ì„)’” Ì€
+” Ì€Ü "” ÌŒ
+” ÌŒ”$ ÌŒ”( ÌŒ”) ÌŒ”/ ÌŒ”0 ÌŒ”4 ÌŒ”5 ÌŒ ”: ÌŒ%”; ÌŒ&”< ÌŒ'”ÌA ÌŒ,”ÌB ÌŒ-”ÌH ÌŒ3”ÌK ÌŒ6”ÌL ÌŒ7”ÌM ÌŒ8”ÌN ÌŒ9”ÌO ÌŒ:”ÌS ÌŒ>”ÌT ÌŒ?”ÌZ ÌŒÌE”Ì[ ÌŒÌF”Ì_ ÌŒÌJ”Ì` ÌŒÌK”Ìe ÌŒÌP”Ìf ÌŒÌQ”Ìg ÌŒÌR”Ìl ÌŒÌW”Ìm ÌŒÌX”Ìn ÌŒÌY”Ìo ÌŒÌZ”Ìt ÌŒÌ_–” ÌŒ
+” ÌŒ” Ì”% Ì”& Ì”( Ì˜” ÌŒ
+” ÌŒ” Ì”' Ì”( Ì”2 Ì"”3 Ì#”9 Ì)–” ÌŒ
+” ÌŒ” Ì”& Ì”' Ì”0 Ì ˜” ÌŒ
+” ÌŒ” Ì”& Ì”' Ì”0 Ì ”1 Ì!”7 Ì'Ü ” ÌŒ
+” ÌŒ” Ì‘”# Ì‘”$ Ì‘”& Ì‘”) Ì‘”+ Ì‘”, Ì‘”. Ì‘”2 Ì‘"”4 Ì‘$”6 Ì‘&”8 Ì‘(”= Ì‘-”? Ì‘/”ÌA Ì‘1”ÌC Ì‘3’” ÌŒ
+” ÌŒ”” Ì“
+” Ì“”/ Ì“”= Ì“–” Ì“
+” Ì“” Ì””' Ì””( Ì””* Ì”–” Ì“
+” Ì“” Ì•”% Ì•”& Ì•”( Ì•–” Ì“
+” Ì“” Ì–”. Ì–”/ Ì–”8 Ì–&–” Ì“
+” Ì“” Ì—”( Ì—”) Ì—”2 Ì— ” Ì“
+” Ì“” Ì˜”% Ì˜”& Ì˜”( Ì˜”- Ì˜”/ Ì˜”0 Ì˜”2 Ì˜ ”7 Ì˜%”9 Ì˜'”ÌB Ì˜0”ÌD Ì˜2š” Ì“
+” Ì“” Ì™”% Ì™”& Ì™”( Ì™”+ Ì™”- Ì™”/ Ì™”1 Ì™—” Ì“
+” Ì“” Ìš”& Ìš”' Ìš”* Ìš”, Ìš–” Ì›”  Ì›”! Ì›”* Ì›”, Ì›”- Ì›’” Ìœ” Ìœ’” Ì“
+” Ì“”” Ì
+” Ì”/ Ì”> Ì –” Ì
+” Ì” ÌŸ”' ÌŸ”( ÌŸ”* ÌŸ–” Ì
+” Ì” Ì ”% Ì ”& Ì ”( Ì –” Ì
+” Ì” Ì¡”. Ì¡”/ Ì¡”8 Ì¡&–” Ì
+” Ì” Ì¢”( Ì¢”) Ì¢”2 Ì¢ ” Ì
+” Ì” Ì£”% Ì£”& Ì£”( Ì£”- Ì£”/ Ì£”0 Ì£”2 Ì£ ”7 Ì£%”9 Ì£'”ÌB Ì£0”ÌD Ì£2š” Ì
+” Ì” Ì¤”% Ì¤”& Ì¤”( Ì¤”+ Ì¤”- Ì¤”/ Ì¤”1 Ì¤—” Ì
+” Ì” Ì¥”& Ì¥”' Ì¥”* Ì¥”, Ì¥–” Ì¦”  Ì¦”! Ì¦”( Ì¦”* Ì¦”+ Ì¦’” Ì§” Ì§’” Ì
+” Ì’” Ì©
+” Ì©–” Ì©
+” Ì©” Ì©”$ Ì©”% Ì©”' Ì©’” Ì©
+” Ì©’” Ìy” Ìy‘” Ì­’” :” :
+‘” Ì²ÔrH–§version¤file§sources®sourcesContent¥names¨mappingsÀ‘À‘ÀÜ)‘”    ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”  	 ‘”  
+ ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”    ‘”  ! ‘”  " ‘”  # ‘”  $ ‘”  % ‘”  & ‘”  ' ‘”  ( ‘”  ) ‘”  * ‘”  + ‘”  , ‘”  - ‘”  . ‘”  / ‘”  0 ‘”  1 ‘”  2 ‘”  3 ‘”  4 ‘”  5 ‘”  6 ‘”  7 ‘”  8 ‘”  9 ‘”  : ‘”  ; ‘”  < ‘”  = ‘”  > ‘”  ? ‘”  Ì@ ‘”  ÌA ‘”  ÌB ‘”  ÌC ‘”  ÌD ‘”  ÌE ‘”  ÌF ‘”  ÌG ‘”  ÌH ‘”  ÌI ‘”  ÌJ ‘”  ÌK ‘”  ÌL ‘”  ÌM ‘”  ÌN ‘”  ÌO ‘”  ÌP ‘”  ÌQ ‘”  ÌR ‘”  ÌS ‘”  ÌT ‘”  ÌU ‘”  ÌV ‘”  ÌW ‘”  ÌX ‘”  ÌY ‘”  ÌZ ‘”  Ì[ ‘”  Ì\ ‘”  Ì] ‘”  Ì^ ‘”  Ì_ ‘”  Ì` ‘”  Ìa ‘”  Ìb ‘”  Ìc ‘”  Ìd ‘”  Ìe ‘”  Ìf ‘”  Ìg ‘”  Ìh ‘”  Ìi ‘”  Ìj ‘”  Ìk ‘”  Ìl ‘”  Ìm ‘”  Ìn ‘”  Ìo ‘”  Ìp ‘”  Ìq ‘”  Ìr ‘”  Ìs ‘”  Ìt ‘”  Ìu ‘”  Ìv ‘”  Ìw ‘”  Ìx ‘”  Ìy ‘”  Ìz ‘”  Ì{ ‘”  Ì| ‘”  Ì} ‘”  Ì~ ‘”  Ì ‘”  Ì€ ‘”  Ì ‘”  Ì‚ ‘”  Ìƒ ‘”  Ì„ ‘”  Ì… ‘”  Ì† ‘”  Ì‡ ‘”  Ìˆ ‘”  Ì‰ ‘”  ÌŠ ‘”  Ì‹ ‘”  ÌŒ ‘”  Ì ‘”  Ì ‘”  Ì ‘”  Ì ‘”  Ì‘ ‘”  Ì’ ‘”  Ì“ ‘”  Ì” ‘”  Ì• ‘”  Ì– ‘”  Ì— ‘”  Ì˜ ‘”  Ì™ ‘”  Ìš ‘”  Ì› ‘”  Ìœ ‘”  Ì ‘”  Ì ‘”  ÌŸ ‘”  Ì  ‘”  Ì¡ ‘”  Ì¢ ‘”  Ì£ ‘”  Ì¤ ‘”  Ì¥ ‘”  Ì¦ ‘”  Ì§ ‘”  Ì¨ ‘”  Ì© ‘”  Ìª ‘”  Ì« ‘”  Ì¬ ‘”  Ì­ ‘”  Ì® ‘”  Ì¯ ‘”  Ì° ‘”  Ì± ‘”  Ì² ‘”  Ì³ ‘”  Ì´ ‘”  Ìµ ‘”  Ì¶ ‘”  Ì· ‘”  Ì¸ ‘”  Ì¹ ‘”  Ìº ‘”  Ì» ‘”  Ì¼ ‘”  Ì½ ‘”  Ì¾ ‘”  Ì¿ ‘”  ÌÀ ‘”  ÌÁ ‘”  ÌÂ ‘”  ÌÃ ‘”  ÌÄ ‘”  ÌÅ ‘”  ÌÆ ‘”  ÌÇ ‘”  ÌÈ ‘”  ÌÉ ‘”  ÌÊ ‘”  ÌË ‘”  ÌÌ ‘”  ÌÍ ‘”  ÌÎ ‘”  ÌÏ ‘”  ÌĞ ‘”  ÌÑ ‘”  ÌÒ ‘”  ÌÓ ‘”  ÌÔ ‘”  ÌÕ ‘”  ÌÖ ‘”  Ì× ‘”  ÌØ ‘”  ÌÙ ‘”  ÌÚ ‘”  ÌÛ ‘”  ÌÜ ‘”  Ìİ ‘”  ÌŞ ‘”  Ìß ‘”  Ìà ‘”  Ìá ‘”  Ìâ ‘”  Ìã ‘”  Ìä ‘”  Ìå ‘”  Ìæ ‘”  Ìç ‘”  Ìè ‘”  Ìé ‘”  Ìê ‘”  Ìë ‘”  Ìì ‘”  Ìí ‘”  Ìî ‘”  Ìï ‘”  Ìğ ‘”  Ìñ ‘”  Ìò ‘”  Ìó ‘”  Ìô ‘”  Ìõ ‘”  Ìö ‘”  Ì÷ ‘”  Ìø ‘”  Ìù ‘”  Ìú ‘”  Ìû ‘”  Ìü ‘”  Ìı ‘”  Ìş ‘”  Ìÿ ‘”  Í  ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í	 ‘”  Í
+ ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í  ‘”  Í! ‘”  Í" ‘”  Í# ‘”  Í$ ‘”  Í% ‘”  Í& ‘”  Í' ‘”  Í( ÔrI’§missing¦pluginÃ¦genAbcÂÔ  ÔrJ”²dynamicImportCache¹exportAllDeclarationCache»exportNamedDeclarationCache«importCache‘ÔrK•¤type¥start£endªspecifiers¦source±ImportDeclarationÌ€Ìº‘ÔrL•¤type¥start£end¨imported¥local¯ImportSpecifierÌ‰Ì–ÔrM”¤type¥start£end¤nameªIdentifierÌ‰Ì–­PighubSessionMªIdentifierÌ‰Ì–­PighubSessionÔrN•¤type¥start£end¥value£raw§LiteralÌÌ¹¹../services/PighubSession»'../services/PighubSession'

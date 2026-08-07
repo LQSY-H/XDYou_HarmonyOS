@@ -1,0 +1,22 @@
+{
+  "entry\\src\\main\\ets\\widgets\\pages\\ClassTodayCard2x2.ets": [
+    "Row",
+    "Column",
+    "Text",
+    "Blank",
+    "List",
+    "ForEach",
+    "ListItem",
+    "If"
+  ],
+  "entry\\src\\main\\ets\\widgets\\pages\\ClassPreviewCard4x4.ets": [
+    "Row",
+    "Column",
+    "Text",
+    "Blank",
+    "List",
+    "ForEach",
+    "ListItem",
+    "If"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "src": [
+    "pages/Index",
+    "pages/Login",
+    "pages/MainTabs",
+    "pages/WebPage",
+    "pages/About",
+    "pages/Classtable",
+    "pages/Score",
+    "pages/Exam",
+    "pages/EmptyClassroom",
+    "pages/Attendance",
+    "pages/SchoolNet",
+    "pages/DormWater",
+    "pages/Experiment",
+    "pages/Sport",
+    "pages/SchoolCard",
+    "pages/Library",
+    "pages/Electricity",
+    "pages/RuisiTopics",
+    "pages/RuisiDetail",
+    "pages/RuisiSearch",
+    "pages/RuisiForumList"
+  ]
+}

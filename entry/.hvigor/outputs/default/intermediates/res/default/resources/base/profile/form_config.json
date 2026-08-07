@@ -1,0 +1,37 @@
+{
+	"forms":	[{
+			"name":	"class_today_2x2",
+			"displayName":	"$string:16777418",
+			"description":	"$string:16777417",
+			"src":	"./ets/widgets/pages/ClassTodayCard2x2.ets",
+			"uiSyntax":	"arkts",
+			"window":	{
+				"designWidth":	720,
+				"autoDesignWidth":	true
+			},
+			"colorMode":	"auto",
+			"isDynamic":	true,
+			"isDefault":	false,
+			"updateEnabled":	true,
+			"scheduledUpdateTime":	"00:00",
+			"defaultDimension":	"2*2",
+			"supportDimensions":	["2*2"]
+		}, {
+			"name":	"class_preview_4x4",
+			"displayName":	"$string:16777416",
+			"description":	"$string:16777415",
+			"src":	"./ets/widgets/pages/ClassPreviewCard4x4.ets",
+			"uiSyntax":	"arkts",
+			"window":	{
+				"designWidth":	720,
+				"autoDesignWidth":	true
+			},
+			"colorMode":	"auto",
+			"isDynamic":	true,
+			"isDefault":	false,
+			"updateEnabled":	true,
+			"scheduledUpdateTime":	"00:00",
+			"defaultDimension":	"2*4",
+			"supportDimensions":	["2*4"]
+		}]
+}

@@ -1,0 +1,1896 @@
+Ôr@Ÿªassertions¤code´customTransformCache¬dependencies¢id¤meta±moduleSideEffects¬originalCode±originalSourcemap«resolvedIds®sourcemapChainµsyntheticNamedExportsµtransformDependencies®transformFiles¨cacheAstÔrAÚ¾·if (!("finalizeConstruction" in ViewPU.prototype)) {
+    Reflect.set(ViewPU.prototype, "finalizeConstruction", () => { });
+}
+import router from "@ohos.router";
+import { PreferenceUtil } from '../common/database/PreferenceUtil';
+import image from "@ohos.multimedia.image";
+import util from "@ohos.util";
+import window from "@ohos.window";
+import { HomeDataProvider } from '../services/HomeDataProvider';
+import { EhallService, SemesterUtil } from '../services/EhallService';
+import { ClassService } from '../services/ClassService';
+import { SYSJ_SECTION_TIMES } from '../services/Models';
+import { VersionService } from '../services/VersionService';
+import { SchoolCardService } from '../services/SchoolCardService';
+import { ToastUtil } from '../common/utils/ToastUtil';
+const HOME_COURSE_COLORS = [
+    '#e15759', '#4e79a7', '#59a14f', '#edc948', '#f28e2b',
+    '#76b7b2', '#b07aa1', '#3f5f90', '#d37295', '#9c755f'
+];
+class HomeFunctionItem {
+    constructor(title, subtitle, icon, route) {
+        this.title = '';
+        this.subtitle = '';
+        this.icon = { "id": 16777357, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" };
+        this.route = '';
+        this.title = title;
+        this.subtitle = subtitle;
+        this.icon = icon;
+        this.route = route;
+    }
+}
+class SmallFunctionItem {
+    constructor(title, icon, route) {
+        this.title = '';
+        this.icon = { "id": 16777357, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" };
+        this.route = '';
+        this.title = title;
+        this.icon = icon;
+        this.route = route;
+    }
+}
+export default class Home extends ViewPU {
+    constructor(parent, params, __localStorage, elmtId = -1, paramsLambda = undefined, extraInfo) {
+        super(parent, __localStorage, elmtId, extraInfo);
+        if (typeof paramsLambda === "function") {
+            this.paramsGenerator_ = paramsLambda;
+        }
+        this.__accentColor = this.createStorageLink('accent_color', '#3f5f90', "accentColor");
+        this.__elecRemain = this.createStorageLink('home_elec_remain', 'â€”', "elecRemain");
+        this.__elecReadTime = this.createStorageLink('home_elec_readtime', 'â€”', "elecReadTime");
+        this.__libBorrow = this.createStorageLink('home_lib_borrow', 'â€”', "libBorrow");
+        this.__libOverdue = this.createStorageLink('home_lib_overdue', 'â€”', "libOverdue");
+        this.__cardBalance = this.createStorageLink('home_card_balance', 'â€”', "cardBalance");
+        this.__cardConsume = this.createStorageLink('home_card_consume', 'â€”', "cardConsume");
+        this.__cardConsumeDate = this.createStorageLink('home_card_consume_date', 'â€”', "cardConsumeDate");
+        this.__netUsed = this.createStorageLink('home_net_used', 'â€”', "netUsed");
+        this.__netDevices = this.createStorageLink('home_net_devices', 'â€”', "netDevices");
+        this.__greeting = new ObservedPropertySimplePU('ä¸‹åˆå¥½', this, "greeting");
+        this.__currentWeek = new ObservedPropertySimplePU(1, this, "currentWeek");
+        this.__isGuest = new ObservedPropertySimplePU(false, this, "isGuest");
+        this.__refreshing = new ObservedPropertySimplePU(false, this, "refreshing");
+        this.__versionText = new ObservedPropertySimplePU('', this, "versionText");
+        this.__todayClasses = new ObservedPropertyObjectPU([], this, "todayClasses");
+        this.__classLoaded = new ObservedPropertySimplePU(false, this, "classLoaded");
+        this.__statusBarHeight = new ObservedPropertySimplePU(0, this, "statusBarHeight");
+        this.__showQrDialog = new ObservedPropertySimplePU(false, this, "showQrDialog");
+        this.__qrPm = new ObservedPropertyObjectPU(null, this, "qrPm");
+        this.endCheckTimer = -1;
+        this.smallFunctions = [
+            new SmallFunctionItem('æˆç»©æŸ¥è¯¢', { "id": 16777357, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" }, 'pages/Score'),
+            new SmallFunctionItem('è€ƒè¯•å®‰æ’', { "id": 16777355, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" }, 'pages/Exam'),
+            new SmallFunctionItem('ç©ºé—²æ•™å®¤', { "id": 16777345, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" }, 'pages/EmptyClassroom'),
+            new SmallFunctionItem('è€ƒå‹¤æŸ¥è¯¢', { "id": 16777344, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" }, 'pages/Attendance'),
+            new SmallFunctionItem('æ ¡å›­ç½‘', { "id": 16777364, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" }, 'pages/SchoolNet'),
+            new SmallFunctionItem('å®¿èˆæ°´æœº', { "id": 16777386, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" }, 'pages/DormWater'),
+            new SmallFunctionItem('å®éªŒä¿¡æ¯', { "id": 16777367, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" }, 'pages/Experiment'),
+            new SmallFunctionItem('ä½“è‚²ä¿¡æ¯', { "id": 16777380, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" }, 'pages/Sport')
+        ];
+        this.setInitiallyProvidedValue(params);
+        this.finalizeConstruction();
+    }
+    setInitiallyProvidedValue(params) {
+        if (params.greeting !== undefined) {
+            this.greeting = params.greeting;
+        }
+        if (params.currentWeek !== undefined) {
+            this.currentWeek = params.currentWeek;
+        }
+        if (params.isGuest !== undefined) {
+            this.isGuest = params.isGuest;
+        }
+        if (params.refreshing !== undefined) {
+            this.refreshing = params.refreshing;
+        }
+        if (params.versionText !== undefined) {
+            this.versionText = params.versionText;
+        }
+        if (params.todayClasses !== undefined) {
+            this.todayClasses = params.todayClasses;
+        }
+        if (params.classLoaded !== undefined) {
+            this.classLoaded = params.classLoaded;
+        }
+        if (params.statusBarHeight !== undefined) {
+            this.statusBarHeight = params.statusBarHeight;
+        }
+        if (params.showQrDialog !== undefined) {
+            this.showQrDialog = params.showQrDialog;
+        }
+        if (params.qrPm !== undefined) {
+            this.qrPm = params.qrPm;
+        }
+        if (params.endCheckTimer !== undefined) {
+            this.endCheckTimer = params.endCheckTimer;
+        }
+        if (params.smallFunctions !== undefined) {
+            this.smallFunctions = params.smallFunctions;
+        }
+    }
+    updateStateVars(params) {
+    }
+    purgeVariableDependenciesOnElmtId(rmElmtId) {
+        this.__accentColor.purgeDependencyOnElmtId(rmElmtId);
+        this.__elecRemain.purgeDependencyOnElmtId(rmElmtId);
+        this.__elecReadTime.purgeDependencyOnElmtId(rmElmtId);
+        this.__libBorrow.purgeDependencyOnElmtId(rmElmtId);
+        this.__libOverdue.purgeDependencyOnElmtId(rmElmtId);
+        this.__cardBalance.purgeDependencyOnElmtId(rmElmtId);
+        this.__cardConsume.purgeDependencyOnElmtId(rmElmtId);
+        this.__cardConsumeDate.purgeDependencyOnElmtId(rmElmtId);
+        this.__netUsed.purgeDependencyOnElmtId(rmElmtId);
+        this.__netDevices.purgeDependencyOnElmtId(rmElmtId);
+        this.__greeting.purgeDependencyOnElmtId(rmElmtId);
+        this.__currentWeek.purgeDependencyOnElmtId(rmElmtId);
+        this.__isGuest.purgeDependencyOnElmtId(rmElmtId);
+        this.__refreshing.purgeDependencyOnElmtId(rmElmtId);
+        this.__versionText.purgeDependencyOnElmtId(rmElmtId);
+        this.__todayClasses.purgeDependencyOnElmtId(rmElmtId);
+        this.__classLoaded.purgeDependencyOnElmtId(rmElmtId);
+        this.__statusBarHeight.purgeDependencyOnElmtId(rmElmtId);
+        this.__showQrDialog.purgeDependencyOnElmtId(rmElmtId);
+        this.__qrPm.purgeDependencyOnElmtId(rmElmtId);
+    }
+    aboutToBeDeleted() {
+        this.__accentColor.aboutToBeDeleted();
+        this.__elecRemain.aboutToBeDeleted();
+        this.__elecReadTime.aboutToBeDeleted();
+        this.__libBorrow.aboutToBeDeleted();
+        this.__libOverdue.aboutToBeDeleted();
+        this.__cardBalance.aboutToBeDeleted();
+        this.__cardConsume.aboutToBeDeleted();
+        this.__cardConsumeDate.aboutToBeDeleted();
+        this.__netUsed.aboutToBeDeleted();
+        this.__netDevices.aboutToBeDeleted();
+        this.__greeting.aboutToBeDeleted();
+        this.__currentWeek.aboutToBeDeleted();
+        this.__isGuest.aboutToBeDeleted();
+        this.__refreshing.aboutToBeDeleted();
+        this.__versionText.aboutToBeDeleted();
+        this.__todayClasses.aboutToBeDeleted();
+        this.__classLoaded.aboutToBeDeleted();
+        this.__statusBarHeight.aboutToBeDeleted();
+        this.__showQrDialog.aboutToBeDeleted();
+        this.__qrPm.aboutToBeDeleted();
+        SubscriberManager.Get().delete(this.id__());
+        this.aboutToBeDeletedInternal();
+    }
+    get accentColor() {
+        return this.__accentColor.get();
+    }
+    set accentColor(newValue) {
+        this.__accentColor.set(newValue);
+    }
+    get elecRemain() {
+        return this.__elecRemain.get();
+    }
+    set elecRemain(newValue) {
+        this.__elecRemain.set(newValue);
+    }
+    get elecReadTime() {
+        return this.__elecReadTime.get();
+    }
+    set elecReadTime(newValue) {
+        this.__elecReadTime.set(newValue);
+    }
+    get libBorrow() {
+        return this.__libBorrow.get();
+    }
+    set libBorrow(newValue) {
+        this.__libBorrow.set(newValue);
+    }
+    get libOverdue() {
+        return this.__libOverdue.get();
+    }
+    set libOverdue(newValue) {
+        this.__libOverdue.set(newValue);
+    }
+    get cardBalance() {
+        return this.__cardBalance.get();
+    }
+    set cardBalance(newValue) {
+        this.__cardBalance.set(newValue);
+    }
+    get cardConsume() {
+        return this.__cardConsume.get();
+    }
+    set cardConsume(newValue) {
+        this.__cardConsume.set(newValue);
+    }
+    get cardConsumeDate() {
+        return this.__cardConsumeDate.get();
+    }
+    set cardConsumeDate(newValue) {
+        this.__cardConsumeDate.set(newValue);
+    }
+    get netUsed() {
+        return this.__netUsed.get();
+    }
+    set netUsed(newValue) {
+        this.__netUsed.set(newValue);
+    }
+    get netDevices() {
+        return this.__netDevices.get();
+    }
+    set netDevices(newValue) {
+        this.__netDevices.set(newValue);
+    }
+    get greeting() {
+        return this.__greeting.get();
+    }
+    set greeting(newValue) {
+        this.__greeting.set(newValue);
+    }
+    get currentWeek() {
+        return this.__currentWeek.get();
+    }
+    set currentWeek(newValue) {
+        this.__currentWeek.set(newValue);
+    }
+    get isGuest() {
+        return this.__isGuest.get();
+    }
+    set isGuest(newValue) {
+        this.__isGuest.set(newValue);
+    }
+    get refreshing() {
+        return this.__refreshing.get();
+    }
+    set refreshing(newValue) {
+        this.__refreshing.set(newValue);
+    }
+    get versionText() {
+        return this.__versionText.get();
+    }
+    set versionText(newValue) {
+        this.__versionText.set(newValue);
+    }
+    get todayClasses() {
+        return this.__todayClasses.get();
+    }
+    set todayClasses(newValue) {
+        this.__todayClasses.set(newValue);
+    }
+    get classLoaded() {
+        return this.__classLoaded.get();
+    }
+    set classLoaded(newValue) {
+        this.__classLoaded.set(newValue);
+    }
+    get statusBarHeight() {
+        return this.__statusBarHeight.get();
+    }
+    set statusBarHeight(newValue) {
+        this.__statusBarHeight.set(newValue);
+    }
+    get showQrDialog() {
+        return this.__showQrDialog.get();
+    }
+    set showQrDialog(newValue) {
+        this.__showQrDialog.set(newValue);
+    }
+    get qrPm() {
+        return this.__qrPm.get();
+    }
+    set qrPm(newValue) {
+        this.__qrPm.set(newValue);
+    }
+    aboutToAppear() {
+        this.loadStatusBarHeight();
+        const hour = new Date().getHours();
+        if (hour < 6) {
+            this.greeting = 'å¤œæ·±äº†';
+        }
+        else if (hour < 12) {
+            this.greeting = 'ä¸Šåˆå¥½';
+        }
+        else if (hour < 18) {
+            this.greeting = 'ä¸‹åˆå¥½';
+        }
+        else {
+            this.greeting = 'æ™šä¸Šå¥½';
+        }
+        // åŒä¿é™©ï¼šå·²ç™»å½•æ—¶å³ä½¿æ®‹ç•™æ—§çš„ is_guest æ ‡è®°ï¼Œä¹ŸæŒ‰éæ¸¸å®¢æ¸²æŸ“
+        this.isGuest = PreferenceUtil.getBool('is_guest', false) &&
+            !PreferenceUtil.getBool('is_logged_in', false);
+        this.currentWeek = SemesterUtil.calcCurrentWeekFromNow();
+        VersionService.getCurrentVersion().then((v) => {
+            this.versionText = v;
+        }).catch(() => {
+            this.versionText = '1.0.0';
+        });
+        this.loadData();
+        // æ¯ 60 ç§’å¤æŸ¥ä¸€æ¬¡ï¼Œå®æ—¶éšè—å·²ç»ä¸Šå®Œçš„è¯¾ç¨‹ï¼ˆä¸æ¡Œé¢å¡ç‰‡é€»è¾‘ä¸€è‡´ï¼‰
+        this.endCheckTimer = setInterval(() => {
+            this.filterEndedClasses();
+        }, 60000);
+    }
+    aboutToDisappear() {
+        if (this.endCheckTimer >= 0) {
+            clearInterval(this.endCheckTimer);
+            this.endCheckTimer = -1;
+        }
+    }
+    loadStatusBarHeight() {
+        try {
+            window.getLastWindow(getContext(this)).then((win) => {
+                const area = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM);
+                this.statusBarHeight = area.topRect.height;
+            }).catch(() => {
+            });
+        }
+        catch (e) {
+        }
+    }
+    checkUpdate() {
+        VersionService.checkForUpdate().then((info) => {
+            if (info !== null) {
+                ToastUtil.show('å‘ç°æ–°ç‰ˆæœ¬ï¼š' + info.version);
+            }
+            else {
+                ToastUtil.show('å½“å‰å·²æ˜¯æœ€æ–°ç‰ˆæœ¬');
+            }
+        }).catch(() => {
+            ToastUtil.show('æ£€æŸ¥æ›´æ–°å¤±è´¥');
+        });
+    }
+    async loadData() {
+        this.refreshing = true;
+        try {
+            if (!this.isGuest) {
+                // æœ¬åœ°æ²¡æœ‰å­¦æœŸè®°å½•æ—¶å…ˆåŒæ­¥å­¦æ ¡ç³»ç»Ÿçš„å½“å‰å­¦æœŸï¼›ç”¨æˆ·æ‰‹åŠ¨åˆ‡æ¢è¿‡çš„å­¦æœŸåˆ™ä¿ç•™
+                let semCode = PreferenceUtil.getString('current_semester');
+                if (semCode.length === 0) {
+                    try {
+                        semCode = await EhallService.getInstance().syncSemesterInfo();
+                    }
+                    catch (e) {
+                        semCode = SemesterUtil.getCurrentSemesterCode();
+                    }
+                }
+                // ç¡®ä¿å½“å‰å­¦æœŸå¼€å­¦æ—¥/å‘¨æ•°å·²åŒæ­¥ï¼Œå‘¨æ•°æ˜¾ç¤ºä¸å­¦æ ¡ä¸€è‡´
+                try {
+                    await SemesterUtil.ensureCalendar(semCode);
+                }
+                catch (e) {
+                }
+                const sid = PreferenceUtil.getString('ids_account');
+                // ä»å­¦æ ¡æ ¡å†æ¥å£å–çœŸå®å¼€å­¦æ—¥ï¼ˆcxjcs.do â†’ XQKSRQï¼‰ï¼Œå‘¨æ•°ä»¥æ­¤ä¸ºå‡†
+                this.currentWeek = SemesterUtil.calcCurrentWeekFromNow();
+                await HomeDataProvider.load();
+                await this.loadTodayClasses(semCode, sid);
+            }
+            this.currentWeek = SemesterUtil.calcCurrentWeekFromNow();
+        }
+        catch (e) {
+        }
+        this.refreshing = false;
+    }
+    async loadTodayClasses(semCode, sid) {
+        this.classLoaded = false;
+        this.todayClasses = [];
+        try {
+            const body = await ClassService.getInstance().getClassTable(semCode, sid, false);
+            // è¯¾è¡¨è½ç›˜ï¼Œä¾›æ¡Œé¢å¡ç‰‡è¯»å–
+            EhallService.syncClassTableToCard(semCode, body);
+            const all = ClassService.parseClassTable(body);
+            const now = new Date();
+            const day = now.getDay() === 0 ? 7 : now.getDay();
+            const list = [];
+            for (const c of all) {
+                if (c.skxq === day.toString() &&
+                    c.skzc.length >= this.currentWeek &&
+                    c.skzc.charAt(this.currentWeek - 1) === '1') {
+                    list.push(c);
+                }
+            }
+            list.sort((a, b) => parseInt(a.ksjc) - parseInt(b.ksjc));
+            // å·²ä¸Šå®Œçš„è¯¾ç¨‹ç›´æ¥éšè—ï¼ˆä¸æ¡Œé¢å¡ç‰‡ä¸€è‡´ï¼‰
+            this.todayClasses = list.filter((c) => !this.isSectionEnded(c.jsjc));
+            this.classLoaded = true;
+        }
+        catch (e) {
+            this.classLoaded = false;
+        }
+    }
+    // åˆ¤æ–­æŸèŠ‚è¯¾æ˜¯å¦å·²ç»“æŸï¼ˆç»“æŸæ—¶é—´å·²è¿‡å³éšè—ï¼Œä¸ ClassFormData.isClassEnded ä¸€è‡´ï¼‰
+    isSectionEnded(endSection) {
+        const sec = parseInt(endSection);
+        if (isNaN(sec) || sec < 1) {
+            return false;
+        }
+        const idx = (sec - 1) * 2 + 1;
+        if (idx >= SYSJ_SECTION_TIMES.length) {
+            return false;
+        }
+        const endStr = SYSJ_SECTION_TIMES[idx];
+        const parts = endStr.split(':');
+        if (parts.length !== 2) {
+            return false;
+        }
+        const endMin = parseInt(parts[0]) * 60 + parseInt(parts[1]);
+        const now = new Date();
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        return nowMin > endMin;
+    }
+    // å®æ—¶å¤æŸ¥ï¼šæŠŠå·²ç»ä¸Šå®Œçš„è¯¾ç¨‹ä»ä»Šæ—¥åˆ—è¡¨é‡Œç§»é™¤
+    filterEndedClasses() {
+        if (this.todayClasses.length === 0) {
+            return;
+        }
+        const remaining = this.todayClasses.filter((c) => !this.isSectionEnded(c.jsjc));
+        if (remaining.length !== this.todayClasses.length) {
+            this.todayClasses = remaining;
+        }
+    }
+    sectionClock(section, isEnd) {
+        const sec = parseInt(section);
+        if (isNaN(sec) || sec < 1) {
+            return '';
+        }
+        const idx = (sec - 1) * 2 + (isEnd ? 1 : 0);
+        if (idx < SYSJ_SECTION_TIMES.length) {
+            return SYSJ_SECTION_TIMES[idx].substring(0, 5);
+        }
+        return '';
+    }
+    todayDateText() {
+        const now = new Date();
+        const m = (now.getMonth() + 1).toString();
+        const d = now.getDate().toString();
+        const dow = now.getDay() === 0 ? 7 : now.getDay();
+        return m + 'æœˆ' + d + 'æ—¥ å‘¨' + (dow === 7 ? 'æ—¥' : 'ä¸€äºŒä¸‰å››äº”å…­'.charAt(dow - 1));
+    }
+    weekInfoText() {
+        const semCode = SemesterUtil.getCurrentSemesterCode();
+        if (SemesterUtil.isDateInSemester(semCode, 20)) {
+            return 'ç¬¬ ' + this.currentWeek.toString() + ' å‘¨';
+        }
+        return 'å½“å‰åœ¨å‡æœŸä¸­';
+    }
+    fourFunction(item, showQr = false, parent = null) {
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Row.create();
+            Row.width('100%');
+            Row.margin({ top: 16, bottom: 16 });
+            Row.onClick(() => {
+                router.pushUrl({ url: item.route });
+            });
+        }, Row);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Image.create(item.icon);
+            Image.width(28);
+            Image.height(28);
+            Image.margin({ left: 16, right: 16 });
+            Image.fillColor(this.accentColor);
+        }, Image);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Column.create();
+            Column.alignItems(HorizontalAlign.Start);
+            Column.layoutWeight(1);
+        }, Column);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Text.create(item.title);
+            Text.fontSize(16);
+            Text.margin({ bottom: 2 });
+        }, Text);
+        Text.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Text.create(item.subtitle);
+            Text.fontSize(12);
+        }, Text);
+        Text.pop();
+        Column.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            If.create();
+            if (showQr) {
+                this.ifElseBranchUpdateFunction(0, () => {
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        // æ”¯ä»˜ç æŒ‰é’®ï¼šæ·±è“åœ†è§’çŸ©å½¢è¾¹æ¡†ï¼Œå†…å« icon + â€œæ”¯ä»˜ç â€æ–‡å­—
+                        Row.create();
+                        // æ”¯ä»˜ç æŒ‰é’®ï¼šæ·±è“åœ†è§’çŸ©å½¢è¾¹æ¡†ï¼Œå†…å« icon + â€œæ”¯ä»˜ç â€æ–‡å­—
+                        Row.height(30);
+                        // æ”¯ä»˜ç æŒ‰é’®ï¼šæ·±è“åœ†è§’çŸ©å½¢è¾¹æ¡†ï¼Œå†…å« icon + â€œæ”¯ä»˜ç â€æ–‡å­—
+                        Row.padding({ left: 10, right: 10 });
+                        // æ”¯ä»˜ç æŒ‰é’®ï¼šæ·±è“åœ†è§’çŸ©å½¢è¾¹æ¡†ï¼Œå†…å« icon + â€œæ”¯ä»˜ç â€æ–‡å­—
+                        Row.borderRadius(8);
+                        // æ”¯ä»˜ç æŒ‰é’®ï¼šæ·±è“åœ†è§’çŸ©å½¢è¾¹æ¡†ï¼Œå†…å« icon + â€œæ”¯ä»˜ç â€æ–‡å­—
+                        Row.border({ width: 1.5, color: this.accentColor });
+                        // æ”¯ä»˜ç æŒ‰é’®ï¼šæ·±è“åœ†è§’çŸ©å½¢è¾¹æ¡†ï¼Œå†…å« icon + â€œæ”¯ä»˜ç â€æ–‡å­—
+                        Row.margin({ right: 16 });
+                        // æ”¯ä»˜ç æŒ‰é’®ï¼šæ·±è“åœ†è§’çŸ©å½¢è¾¹æ¡†ï¼Œå†…å« icon + â€œæ”¯ä»˜ç â€æ–‡å­—
+                        Row.justifyContent(FlexAlign.Center);
+                        // æ”¯ä»˜ç æŒ‰é’®ï¼šæ·±è“åœ†è§’çŸ©å½¢è¾¹æ¡†ï¼Œå†…å« icon + â€œæ”¯ä»˜ç â€æ–‡å­—
+                        Row.alignItems(VerticalAlign.Center);
+                        // æ”¯ä»˜ç æŒ‰é’®ï¼šæ·±è“åœ†è§’çŸ©å½¢è¾¹æ¡†ï¼Œå†…å« icon + â€œæ”¯ä»˜ç â€æ–‡å­—
+                        Row.onClick(() => {
+                            this.loadQr();
+                        });
+                    }, Row);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Image.create({ "id": 16777374, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" });
+                        Image.width(18);
+                        Image.height(18);
+                        Image.objectFit(ImageFit.Contain);
+                        Image.fillColor(this.accentColor);
+                    }, Image);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create('æ”¯ä»˜ç ');
+                        Text.fontSize(12);
+                        Text.fontColor(this.accentColor);
+                        Text.margin({ left: 4 });
+                    }, Text);
+                    Text.pop();
+                    // æ”¯ä»˜ç æŒ‰é’®ï¼šæ·±è“åœ†è§’çŸ©å½¢è¾¹æ¡†ï¼Œå†…å« icon + â€œæ”¯ä»˜ç â€æ–‡å­—
+                    Row.pop();
+                });
+            }
+            else {
+                this.ifElseBranchUpdateFunction(1, () => {
+                });
+            }
+        }, If);
+        If.pop();
+        Row.pop();
+    }
+    async loadQr() {
+        try {
+            const base64 = await SchoolCardService.getInstance().getQRCodeBase64();
+            const helper = new util.Base64Helper();
+            const bytes = helper.decodeSync(base64.split(',')[1] ?? base64);
+            const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+            const source = image.createImageSource(buffer);
+            this.qrPm = await source.createPixelMap();
+            this.showQrDialog = true;
+        }
+        catch (e) {
+            ToastUtil.show('ä»˜æ¬¾ç åŠ è½½å¤±è´¥');
+        }
+    }
+    qrDialog(parent = null) {
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Column.create();
+            Column.width('82%');
+            Column.padding(20);
+            Column.backgroundColor('#ffffff');
+            Column.borderRadius(16);
+        }, Column);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Row.create();
+            Row.width('100%');
+            Row.margin({ bottom: 14 });
+        }, Row);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Text.create('æ”¯ä»˜ç ');
+            Text.fontSize(16);
+            Text.fontWeight(FontWeight.Bold);
+            Text.fontColor('#182431');
+        }, Text);
+        Text.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Blank.create();
+        }, Blank);
+        Blank.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Text.create('âœ•');
+            Text.fontSize(18);
+            Text.fontColor('#999999');
+            Text.onClick(() => {
+                this.showQrDialog = false;
+            });
+        }, Text);
+        Text.pop();
+        Row.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            If.create();
+            if (this.qrPm !== null) {
+                this.ifElseBranchUpdateFunction(0, () => {
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Image.create(this.qrPm);
+                        Image.width(200);
+                        Image.height(200);
+                        Image.objectFit(ImageFit.Contain);
+                        Image.backgroundColor('#ffffff');
+                        Image.padding(8);
+                    }, Image);
+                });
+            }
+            else {
+                this.ifElseBranchUpdateFunction(1, () => {
+                });
+            }
+        }, If);
+        If.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Button.createWithLabel('é‡æ–°åŠ è½½');
+            Button.fontSize(13);
+            Button.height(34);
+            Button.backgroundColor('#f7f7ff');
+            Button.fontColor('#3f5f90');
+            Button.margin({ top: 12 });
+            Button.onClick(() => {
+                this.loadQr();
+            });
+        }, Button);
+        Button.pop();
+        Column.pop();
+    }
+    smallCell(item, parent = null) {
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Column.create();
+            Column.width('100%');
+            Column.margin({ top: 14, bottom: 14 });
+            Column.onClick(() => {
+                router.pushUrl({ url: item.route });
+            });
+        }, Column);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Image.create(item.icon);
+            Image.height(28);
+            Image.fillColor(this.accentColor);
+        }, Image);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Text.create(item.title);
+            Text.fontSize(12);
+            Text.margin({ top: '6vp' });
+        }, Text);
+        Text.pop();
+        Column.pop();
+    }
+    initialRender() {
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Stack.create();
+            Stack.width('100%');
+            Stack.height('100%');
+        }, Stack);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Column.create();
+            Column.width('100%');
+            Column.height('100%');
+            Column.backgroundColor('#fefefe');
+        }, Column);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            // é¡¶éƒ¨æ¨ªå¹…ï¼ˆå¯¹æ ‡åŸå§‹ä¸»é¡µï¼š25% é«˜ã€æµ…è“ç´«åº•ã€æ·±è“é—®å€™è¯­ä½äºå·¦ä¸‹ï¼‰
+            Column.create();
+            // é¡¶éƒ¨æ¨ªå¹…ï¼ˆå¯¹æ ‡åŸå§‹ä¸»é¡µï¼š25% é«˜ã€æµ…è“ç´«åº•ã€æ·±è“é—®å€™è¯­ä½äºå·¦ä¸‹ï¼‰
+            Column.height('25%');
+            // é¡¶éƒ¨æ¨ªå¹…ï¼ˆå¯¹æ ‡åŸå§‹ä¸»é¡µï¼š25% é«˜ã€æµ…è“ç´«åº•ã€æ·±è“é—®å€™è¯­ä½äºå·¦ä¸‹ï¼‰
+            Column.backgroundColor('#f7f7ff');
+            // é¡¶éƒ¨æ¨ªå¹…ï¼ˆå¯¹æ ‡åŸå§‹ä¸»é¡µï¼š25% é«˜ã€æµ…è“ç´«åº•ã€æ·±è“é—®å€™è¯­ä½äºå·¦ä¸‹ï¼‰
+            Column.width('100%');
+            // é¡¶éƒ¨æ¨ªå¹…ï¼ˆå¯¹æ ‡åŸå§‹ä¸»é¡µï¼š25% é«˜ã€æµ…è“ç´«åº•ã€æ·±è“é—®å€™è¯­ä½äºå·¦ä¸‹ï¼‰
+            Column.expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP]);
+        }, Column);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Column.create();
+            Column.alignItems(HorizontalAlign.Start);
+            Column.padding({ left: 24, top: this.statusBarHeight, bottom: 12 });
+            Column.position({ x: 0, y: '100%' });
+            Column.translate({ y: '-100%' });
+        }, Column);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Text.create(this.greeting + ' ä»Šå¤©å¦‚ä½•');
+            Text.fontSize(22);
+            Text.fontColor(this.accentColor);
+            Text.fontWeight(FontWeight.Medium);
+        }, Text);
+        Text.pop();
+        Column.pop();
+        // é¡¶éƒ¨æ¨ªå¹…ï¼ˆå¯¹æ ‡åŸå§‹ä¸»é¡µï¼š25% é«˜ã€æµ…è“ç´«åº•ã€æ·±è“é—®å€™è¯­ä½äºå·¦ä¸‹ï¼‰
+        Column.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            If.create();
+            // æ¸¸å®¢æ¨¡å¼æç¤ºæ¡
+            if (this.isGuest) {
+                this.ifElseBranchUpdateFunction(0, () => {
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Row.create();
+                        Row.width('100%');
+                        Row.padding({ left: 16, right: 16, top: 8, bottom: 8 });
+                        Row.backgroundColor('#FFF4CC');
+                    }, Row);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create('æ¸¸å®¢æ¨¡å¼ä¸‹æ ¡å›­æ•°æ®åŠŸèƒ½ä¸å¯ç”¨ï¼Œç™»å½•åè§£é”å…¨éƒ¨åŠŸèƒ½');
+                        Text.fontSize(12);
+                        Text.fontColor(this.accentColor);
+                        Text.layoutWeight(1);
+                    }, Text);
+                    Text.pop();
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Button.createWithLabel('å»ç™»å½•');
+                        Button.height(28);
+                        Button.fontSize(12);
+                        Button.backgroundColor('#3f5f90');
+                        Button.fontColor('#ffffff');
+                        Button.onClick(() => {
+                            router.replaceUrl({ url: 'pages/Login' });
+                        });
+                    }, Button);
+                    Button.pop();
+                    Row.pop();
+                });
+            }
+            else {
+                this.ifElseBranchUpdateFunction(1, () => {
+                });
+            }
+        }, If);
+        If.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Refresh.create({ refreshing: this.refreshing });
+            Refresh.width('100%');
+            Refresh.layoutWeight(1);
+            Refresh.onRefreshing(() => {
+                this.loadData();
+            });
+        }, Refresh);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Scroll.create();
+            Scroll.width('100%');
+            Scroll.layoutWeight(1);
+            Scroll.scrollBar(BarState.Off);
+            Scroll.edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true });
+        }, Scroll);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Column.create();
+            Column.width('100%');
+            Column.alignItems(HorizontalAlign.Center);
+        }, Column);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            // è¯¾ç¨‹è¡¨å¡ç‰‡ï¼ˆå¯¹æ ‡ Flutter ClassTableCardï¼‰
+            Column.create();
+            // è¯¾ç¨‹è¡¨å¡ç‰‡ï¼ˆå¯¹æ ‡ Flutter ClassTableCardï¼‰
+            Column.width('90%');
+            // è¯¾ç¨‹è¡¨å¡ç‰‡ï¼ˆå¯¹æ ‡ Flutter ClassTableCardï¼‰
+            Column.backgroundColor('#f7f7ff');
+            // è¯¾ç¨‹è¡¨å¡ç‰‡ï¼ˆå¯¹æ ‡ Flutter ClassTableCardï¼‰
+            Column.borderRadius(8);
+            // è¯¾ç¨‹è¡¨å¡ç‰‡ï¼ˆå¯¹æ ‡ Flutter ClassTableCardï¼‰
+            Column.margin({ top: 16, bottom: 4 });
+            // è¯¾ç¨‹è¡¨å¡ç‰‡ï¼ˆå¯¹æ ‡ Flutter ClassTableCardï¼‰
+            Column.onClick(() => {
+                router.pushUrl({ url: 'pages/Classtable' });
+            });
+        }, Column);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Row.create();
+            Row.width('100%');
+            Row.padding({ top: 12, bottom: 10 });
+        }, Row);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Image.create({ "id": 16777349, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" });
+            Image.width(32);
+            Image.height(32);
+            Image.margin({ left: 16, right: 14 });
+            Image.fillColor(this.accentColor);
+        }, Image);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Column.create();
+            Column.alignItems(HorizontalAlign.Start);
+            Column.layoutWeight(1);
+        }, Column);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Text.create(this.isGuest ? 'ç™»å½•åæŸ¥çœ‹ä»Šæ—¥è¯¾ç¨‹' :
+                (this.todayClasses.length > 0 ? 'ä»Šæ—¥è¿˜æœ‰ ' + this.todayClasses.length.toString() + ' ä¸ªæ—¥ç¨‹' :
+                    (this.classLoaded ? 'ä»Šæ—¥å®‰æ’å®Œæˆ' : 'è¯·ç¨å€™ï¼Œæ­£åœ¨è·å–è¯¾ç¨‹ä¿¡æ¯')));
+            Text.fontSize(20);
+            Text.fontColor('#182431');
+            Text.fontWeight(FontWeight.Medium);
+        }, Text);
+        Text.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Text.create(this.todayDateText() + ' ' + this.weekInfoText());
+            Text.fontSize(14);
+            Text.fontColor('#182431');
+            Text.margin({ top: 2 });
+        }, Text);
+        Text.pop();
+        Column.pop();
+        Row.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            // ä»Šæ—¥è¯¾ç¨‹æ¡ç›®
+            ForEach.create();
+            const forEachItemGenFunction = (_item, index) => {
+                const course = _item;
+                this.observeComponentCreation2((elmtId, isInitialRender) => {
+                    Row.create();
+                    Row.width('100%');
+                    Row.padding({ top: 5, bottom: 5 });
+                    Row.backgroundColor('#' + '20' + HOME_COURSE_COLORS[index % HOME_COURSE_COLORS.length]);
+                    Row.borderRadius(8);
+                    Row.margin({ left: 12, right: 12, bottom: 6 });
+                }, Row);
+                this.observeComponentCreation2((elmtId, isInitialRender) => {
+                    Row.create();
+                    Row.width(8);
+                    Row.height(38);
+                    Row.borderRadius(8);
+                    Row.backgroundColor(HOME_COURSE_COLORS[index % HOME_COURSE_COLORS.length]);
+                    Row.margin({ left: 16, right: 10 });
+                }, Row);
+                Row.pop();
+                this.observeComponentCreation2((elmtId, isInitialRender) => {
+                    Column.create();
+                    Column.alignItems(HorizontalAlign.Start);
+                    Column.layoutWeight(1);
+                }, Column);
+                this.observeComponentCreation2((elmtId, isInitialRender) => {
+                    Text.create(course.kcm);
+                    Text.fontSize(16);
+                    Text.fontWeight(FontWeight.Medium);
+                    Text.fontColor(HOME_COURSE_COLORS[index % HOME_COURSE_COLORS.length]);
+                    Text.maxLines(1);
+                    Text.textOverflow({ overflow: TextOverflow.Ellipsis });
+                }, Text);
+                Text.pop();
+                this.observeComponentCreation2((elmtId, isInitialRender) => {
+                    Text.create(course.jasmc.length > 0 ? course.jasmc : 'åœ°ç‚¹å¾…å®š');
+                    Text.fontSize(14);
+                    Text.fontWeight(FontWeight.Medium);
+                    Text.fontColor(HOME_COURSE_COLORS[index % HOME_COURSE_COLORS.length]);
+                    Text.maxLines(1);
+                    Text.textOverflow({ overflow: TextOverflow.Ellipsis });
+                    Text.margin({ top: 2 });
+                }, Text);
+                Text.pop();
+                Column.pop();
+                this.observeComponentCreation2((elmtId, isInitialRender) => {
+                    Column.create();
+                    Column.alignItems(HorizontalAlign.End);
+                    Column.margin({ right: 16 });
+                }, Column);
+                this.observeComponentCreation2((elmtId, isInitialRender) => {
+                    Text.create(this.sectionClock(course.ksjc, false));
+                    Text.fontSize(15);
+                    Text.fontWeight(FontWeight.Medium);
+                    Text.fontColor(HOME_COURSE_COLORS[index % HOME_COURSE_COLORS.length]);
+                }, Text);
+                Text.pop();
+                this.observeComponentCreation2((elmtId, isInitialRender) => {
+                    Text.create(this.sectionClock(course.jsjc, true));
+                    Text.fontSize(15);
+                    Text.fontWeight(FontWeight.Medium);
+                    Text.fontColor(HOME_COURSE_COLORS[index % HOME_COURSE_COLORS.length]);
+                    Text.margin({ top: 2 });
+                }, Text);
+                Text.pop();
+                Column.pop();
+                Row.pop();
+            };
+            this.forEachUpdateFunction(elmtId, this.todayClasses, forEachItemGenFunction, (course, index) => course.kxh + '_' + index.toString(), true, true);
+        }, ForEach);
+        // ä»Šæ—¥è¯¾ç¨‹æ¡ç›®
+        ForEach.pop();
+        // è¯¾ç¨‹è¡¨å¡ç‰‡ï¼ˆå¯¹æ ‡ Flutter ClassTableCardï¼‰
+        Column.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            // å››å¤§åŠŸèƒ½åˆ—è¡¨
+            List.create();
+            // å››å¤§åŠŸèƒ½åˆ—è¡¨
+            List.width('90%');
+            // å››å¤§åŠŸèƒ½åˆ—è¡¨
+            List.height('auto');
+        }, List);
+        {
+            const itemCreation = (elmtId, isInitialRender) => {
+                ViewStackProcessor.StartGetAccessRecordingFor(elmtId);
+                ListItem.create(deepRenderFunction, true);
+                if (!isInitialRender) {
+                    ListItem.pop();
+                }
+                ViewStackProcessor.StopGetAccessRecording();
+            };
+            const itemCreation2 = (elmtId, isInitialRender) => {
+                ListItem.create(deepRenderFunction, true);
+            };
+            const deepRenderFunction = (elmtId, isInitialRender) => {
+                itemCreation(elmtId, isInitialRender);
+                this.observeComponentCreation2((elmtId, isInitialRender) => {
+                    Row.create();
+                    Row.backgroundColor('#f7f7ff');
+                    Row.borderRadius(8);
+                    Row.margin({ top: 4, bottom: 4 });
+                }, Row);
+                this.fourFunction.bind(this)(new HomeFunctionItem('ç”¨ç”µæŸ¥è¯¢', this.elecRemain === 'â€”' ? 'â€”' : 'å‰©ä½™ ' + this.elecRemain + ' kWh', { "id": 16777354, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" }, 'pages/Electricity'));
+                Row.pop();
+                ListItem.pop();
+            };
+            this.observeComponentCreation2(itemCreation2, ListItem);
+            ListItem.pop();
+        }
+        {
+            const itemCreation = (elmtId, isInitialRender) => {
+                ViewStackProcessor.StartGetAccessRecordingFor(elmtId);
+                ListItem.create(deepRenderFunction, true);
+                if (!isInitialRender) {
+                    ListItem.pop();
+                }
+                ViewStackProcessor.StopGetAccessRecording();
+            };
+            const itemCreation2 = (elmtId, isInitialRender) => {
+                ListItem.create(deepRenderFunction, true);
+            };
+            const deepRenderFunction = (elmtId, isInitialRender) => {
+                itemCreation(elmtId, isInitialRender);
+                this.observeComponentCreation2((elmtId, isInitialRender) => {
+                    Row.create();
+                    Row.backgroundColor('#f7f7ff');
+                    Row.borderRadius(8);
+                    Row.margin({ top: 4, bottom: 4 });
+                }, Row);
+                this.fourFunction.bind(this)(new HomeFunctionItem('ç½‘ç»œç”¨é‡', this.netUsed === 'â€”' ? 'â€”' : 'å·²ä½¿ç”¨æµé‡ï¼š' + this.netUsed, { "id": 16777364, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" }, 'pages/SchoolNet'));
+                Row.pop();
+                ListItem.pop();
+            };
+            this.observeComponentCreation2(itemCreation2, ListItem);
+            ListItem.pop();
+        }
+        {
+            const itemCreation = (elmtId, isInitialRender) => {
+                ViewStackProcessor.StartGetAccessRecordingFor(elmtId);
+                ListItem.create(deepRenderFunction, true);
+                if (!isInitialRender) {
+                    ListItem.pop();
+                }
+                ViewStackProcessor.StopGetAccessRecording();
+            };
+            const itemCreation2 = (elmtId, isInitialRender) => {
+                ListItem.create(deepRenderFunction, true);
+            };
+            const deepRenderFunction = (elmtId, isInitialRender) => {
+                itemCreation(elmtId, isInitialRender);
+                this.observeComponentCreation2((elmtId, isInitialRender) => {
+                    Row.create();
+                    Row.backgroundColor('#f7f7ff');
+                    Row.borderRadius(8);
+                    Row.margin({ top: 4, bottom: 4 });
+                }, Row);
+                this.fourFunction.bind(this)(new HomeFunctionItem('å›¾ä¹¦å€Ÿé˜…', this.libBorrow === 'â€”' ? 'â€”' : 'å€Ÿä¹¦ ' + this.libBorrow + ' æœ¬', { "id": 16777347, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" }, 'pages/Library'));
+                Row.pop();
+                ListItem.pop();
+            };
+            this.observeComponentCreation2(itemCreation2, ListItem);
+            ListItem.pop();
+        }
+        {
+            const itemCreation = (elmtId, isInitialRender) => {
+                ViewStackProcessor.StartGetAccessRecordingFor(elmtId);
+                ListItem.create(deepRenderFunction, true);
+                if (!isInitialRender) {
+                    ListItem.pop();
+                }
+                ViewStackProcessor.StopGetAccessRecording();
+            };
+            const itemCreation2 = (elmtId, isInitialRender) => {
+                ListItem.create(deepRenderFunction, true);
+            };
+            const deepRenderFunction = (elmtId, isInitialRender) => {
+                itemCreation(elmtId, isInitialRender);
+                this.observeComponentCreation2((elmtId, isInitialRender) => {
+                    Row.create();
+                    Row.backgroundColor('#f7f7ff');
+                    Row.borderRadius(8);
+                    Row.margin({ top: 4, bottom: 4 });
+                }, Row);
+                this.fourFunction.bind(this)(new HomeFunctionItem('æ ¡å›­å¡', this.cardBalance === 'â€”' ? 'â€”' : 'ä½™é¢ Â¥' + this.cardBalance, { "id": 16777348, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" }, 'pages/SchoolCard'), true);
+                Row.pop();
+                ListItem.pop();
+            };
+            this.observeComponentCreation2(itemCreation2, ListItem);
+            ListItem.pop();
+        }
+        // å››å¤§åŠŸèƒ½åˆ—è¡¨
+        List.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            // å°åŠŸèƒ½å®«æ ¼
+            Grid.create();
+            // å°åŠŸèƒ½å®«æ ¼
+            Grid.width('90%');
+            // å°åŠŸèƒ½å®«æ ¼
+            Grid.height(172);
+            // å°åŠŸèƒ½å®«æ ¼
+            Grid.columnsTemplate('1fr 1fr 1fr 1fr');
+            // å°åŠŸèƒ½å®«æ ¼
+            Grid.rowsTemplate('1fr 1fr');
+            // å°åŠŸèƒ½å®«æ ¼
+            Grid.columnsGap(8);
+            // å°åŠŸèƒ½å®«æ ¼
+            Grid.rowsGap(8);
+            // å°åŠŸèƒ½å®«æ ¼
+            Grid.padding({ top: 12 });
+        }, Grid);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            ForEach.create();
+            const forEachItemGenFunction = _item => {
+                const item = _item;
+                {
+                    const itemCreation2 = (elmtId, isInitialRender) => {
+                        GridItem.create(() => { }, false);
+                        GridItem.backgroundColor('#f7f7ff');
+                        GridItem.borderRadius(8);
+                    };
+                    const observedDeepRender = () => {
+                        this.observeComponentCreation2(itemCreation2, GridItem);
+                        this.smallCell.bind(this)(item);
+                        GridItem.pop();
+                    };
+                    observedDeepRender();
+                }
+            };
+            this.forEachUpdateFunction(elmtId, this.smallFunctions, forEachItemGenFunction, (item) => item.route, false, false);
+        }, ForEach);
+        ForEach.pop();
+        // å°åŠŸèƒ½å®«æ ¼
+        Grid.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            // æ£€æŸ¥æ›´æ–°ï¼ˆåº•éƒ¨ï¼‰
+            Row.create();
+            // æ£€æŸ¥æ›´æ–°ï¼ˆåº•éƒ¨ï¼‰
+            Row.width('90%');
+            // æ£€æŸ¥æ›´æ–°ï¼ˆåº•éƒ¨ï¼‰
+            Row.padding({ top: 8, bottom: 8, left: 8, right: 8 });
+            // æ£€æŸ¥æ›´æ–°ï¼ˆåº•éƒ¨ï¼‰
+            Row.onClick(() => {
+                this.checkUpdate();
+            });
+        }, Row);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Text.create('æ£€æŸ¥æ›´æ–°');
+            Text.fontSize(13);
+            Text.fontColor(this.accentColor);
+        }, Text);
+        Text.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Blank.create();
+        }, Blank);
+        Blank.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Text.create('ç‰ˆæœ¬ ' + this.versionText);
+            Text.fontSize(12);
+            Text.fontColor('#667085');
+        }, Text);
+        Text.pop();
+        // æ£€æŸ¥æ›´æ–°ï¼ˆåº•éƒ¨ï¼‰
+        Row.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Blank.create();
+            Blank.height(20);
+        }, Blank);
+        Blank.pop();
+        Column.pop();
+        Scroll.pop();
+        Refresh.pop();
+        Column.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            If.create();
+            if (this.showQrDialog) {
+                this.ifElseBranchUpdateFunction(0, () => {
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Stack.create({ alignContent: Alignment.Center });
+                        Stack.width('100%');
+                        Stack.height('100%');
+                    }, Stack);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Column.create();
+                        Column.width('100%');
+                        Column.height('100%');
+                        Column.backgroundColor(0x66000000);
+                        Column.onClick(() => {
+                            this.showQrDialog = false;
+                        });
+                    }, Column);
+                    Column.pop();
+                    this.qrDialog.bind(this)();
+                    Stack.pop();
+                });
+            }
+            else {
+                this.ifElseBranchUpdateFunction(1, () => {
+                });
+            }
+        }, If);
+        If.pop();
+        Stack.pop();
+    }
+    rerender() {
+        this.updateDirtyElements();
+    }
+}
+//# sourceMappingURL=Home.js.mapÂœÙf hvigor_ignore_D:_Program Files_Huawei_DevEco Studio_sdk_default_openharmony_ets_api_@ohos.router.d.tsÙSX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\common\database\PreferenceUtil.etsÙp hvigor_ignore_D:_Program Files_Huawei_DevEco Studio_sdk_default_openharmony_ets_api_@ohos.multimedia.image.d.tsÙd hvigor_ignore_D:_Program Files_Huawei_DevEco Studio_sdk_default_openharmony_ets_api_@ohos.util.d.tsÙf hvigor_ignore_D:_Program Files_Huawei_DevEco Studio_sdk_default_openharmony_ets_api_@ohos.window.d.tsÙNX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\services\HomeDataProvider.etsÙJX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\services\EhallService.etsÙJX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\services\ClassService.etsÙDX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\services\Models.etsÙLX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\services\VersionService.etsÙOX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\services\SchoolCardService.etsÙKX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\common\utils\ToastUtil.etsÙ?X:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\pages\Home.etsÔrBœªmoduleName±isLocalDependency¯isNodeEntryFile§pkgPath±belongProjectPath§pkgNameªpkgVersion±dependencyPkgInfo¯hostModulesInfo°belongModulePath§checker¬shouldEmitJs¥entryÃÂÙ#X:\8.6XDYouhm\XDYou_HarmonyOS\entry½X:\8.6XDYouhm\XDYou_HarmonyOS¥entry¥1.0.0Ô  ‘ÔrC’²hostDependencyName®hostModuleName¦./Home¥entryÙ#X:\8.6XDYouhm\XDYou_HarmonyOS\entryÔrDÜ ®¬getNodeCount²getIdentifierCount®getSymbolCount¬getTypeCountµgetInstantiationCountµgetRelationCacheSizes±isUndefinedSymbol±isArgumentsSymbol¯isUnknownSymbol¯getMergedSymbol®getDiagnostics´getGlobalDiagnostics´getRecursionIdentity¶getUnmatchedProperties¹getTypeOfSymbolAtLocation¯getTypeOfSymbolÙ(getSymbolsOfParameterPropertyDeclaration·getDeclaredTypeOfSymbol³getPropertiesOfType±getPropertyOfTypeÙ"getPrivateIdentifierPropertyOfType·getTypeOfPropertyOfType²getIndexInfoOfType³getIndexInfosOfTypeºgetIndexInfosOfIndexSymbol³getSignaturesOfType²getIndexTypeOfType¬getIndexType¬getBaseTypes¸getBaseTypeOfLiteralType®getWidenedType³getTypeFromTypeNode°getParameterTypeÙ$getParameterIdentifierNameAtPosition¸getPromisedTypeOfPromise®getAwaitedType¸getReturnTypeOfSignature®isNullableType¯getNullableType²getNonNullableType²getNonOptionalType°getTypeArguments®typeToTypeNodeÙ$indexInfoToIndexSignatureDeclaration¿signatureToSignatureDeclaration²symbolToEntityName²symbolToExpression¬symbolToNodeÙ!symbolToTypeParameterDeclarations¼symbolToParameterDeclarationºtypeParameterToDeclaration±getSymbolsInScope³getSymbolAtLocation·getIndexInfosAtLocationÙ!getShorthandAssignmentValueSymbolÙ#getExportSpecifierLocalTargetSymbol·getExportSymbolOfSymbol±getTypeAtLocationºgetTypeAtLocationForLinterÙ tryGetTypeAtLocationWithoutCheckºgetTypeOfAssignmentPatternÙ*getPropertySymbolOfDestructuringAssignment±signatureToString¬typeToString®symbolToStringµtypePredicateToString®writeSignature©writeType«writeSymbol²writeTypePredicate¼getAugmentedPropertiesOfType®getRootSymbols²getSymbolOfExpando±getContextualTypeÙ(getContextualTypeForObjectLiteralElementÙ#getContextualTypeForArgumentAtIndexÙ getContextualTypeForJsxAttribute²isContextSensitiveÙ!getTypeOfPropertyOfContextualTypeµgetFullyQualifiedNameÙ#tryGetResolvedSignatureWithoutCheck´getResolvedSignatureÙ/getResolvedSignatureForStringLiteralCompletionsÙ$getResolvedSignatureForSignatureHelpµgetExpandedParameters¹hasEffectiveRestParameterºcontainsArgumentsReference°getConstantValueµisValidPropertyAccessÙ#isValidPropertyAccessForCompletions»getSignatureFromDeclarationºisImplementationOfOverload¹getImmediateAliasedSymbol°getAliasedSymbol¯getEmitResolver²getExportsOfModule¿getExportsAndPropertiesOfModuleÙ forEachExportAndPropertyOfModule¯getSymbolWalker±getAmbientModules¹getJsxIntrinsicTagNamesAt³isOptionalParameter»tryGetMemberInModuleExportsÙ(tryGetMemberInModuleExportsAndProperties´tryFindAmbientModuleÙ(tryFindAmbientModuleWithoutAugmentations¯getApparentType¬getUnionType²isTypeAssignableTo³createAnonymousType¯createSignature¬createSymbol¯createIndexInfoªgetAnyType­getStringType­getNumberType±createPromiseType¯createArrayType¹getElementTypeOfArrayType®getBooleanType¬getFalseType«getTrueType«getVoidType°getUndefinedType«getNullType¯getESSymbolType¬getNeverType¯getOptionalType®getPromiseType²getPromiseLikeType´getAsyncIterableType²isSymbolAccessible«isArrayType«isTupleType¯isArrayLikeTypeÙ#isTypeInvalidDueToUnionDiscriminantºgetExactOptionalProperties¿getAllPossiblePropertiesOfTypesÙ(getSuggestedSymbolForNonexistentPropertyÙ#getSuggestionForNonexistentPropertyÙ,getSuggestedSymbolForNonexistentJSXAttributeÙ&getSuggestedSymbolForNonexistentSymbolÙ!getSuggestionForNonexistentSymbolÙ&getSuggestedSymbolForNonexistentModuleÙ!getSuggestionForNonexistentExportÙ+getSuggestedSymbolForNonexistentClassMember·getBaseConstraintOfType»getDefaultFromTypeParameter«resolveName¯getJsxNamespaceµgetJsxFragmentFactory¸getAccessibleSymbolChain»getTypePredicateOfSignature¹resolveExternalModuleName»resolveExternalModuleSymbol°tryGetThisTypeAt¹getTypeArgumentConstraint¸getSuggestionDiagnostics¸runWithCancellationTokenÙ3getLocalTypeParametersOfClassOrInterfaceOrTypeAlias´isDeclarationVisible´isPropertyAccessible»getTypeOnlyAliasDeclaration¿getMemberOverrideModifierStatusÙ!isTypeParameterPossiblyReferenced²getConstEnumRelate´clearConstEnumRelateµdeleteConstEnumRelateÙ$getTypeArgumentsForResolvedSignatureµgetCheckedSourceFilesÙ"collectHaveTsNoCheckFilesForLinter·clearQualifiedNameCache®isStaticRecord²isStaticSourceFileÔ  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  ÃÃÚVï»¿import { router } from '@kit.ArkUI';
+import { PreferenceUtil } from '../common/database/PreferenceUtil';
+import { image } from '@kit.ImageKit';
+import { util } from '@kit.ArkTS';
+import { window } from '@kit.ArkUI';
+import { HomeDataProvider } from '../services/HomeDataProvider';
+import { EhallService, SemesterUtil } from '../services/EhallService';
+import { ClassService } from '../services/ClassService';
+import { ClassItemModel, SYSJ_SECTION_TIMES } from '../services/Models';
+import { VersionService } from '../services/VersionService';
+import { SchoolCardService } from '../services/SchoolCardService';
+import { ToastUtil } from '../common/utils/ToastUtil';
+
+const HOME_COURSE_COLORS: string[] = [
+  '#e15759', '#4e79a7', '#59a14f', '#edc948', '#f28e2b',
+  '#76b7b2', '#b07aa1', '#3f5f90', '#d37295', '#9c755f'
+];
+
+class HomeFunctionItem {
+  title: string = '';
+  subtitle: string = '';
+  icon: Resource = $r('app.media.gradeinquiry');
+  route: string = '';
+
+  constructor(title: string, subtitle: string, icon: Resource, route: string) {
+    this.title = title;
+    this.subtitle = subtitle;
+    this.icon = icon;
+    this.route = route;
+  }
+}
+
+class SmallFunctionItem {
+  title: string = '';
+  icon: Resource = $r('app.media.gradeinquiry');
+  route: string = '';
+
+  constructor(title: string, icon: Resource, route: string) {
+    this.title = title;
+    this.icon = icon;
+    this.route = route;
+  }
+}
+
+/**
+ * æ ¡å›­ä¿¡æ¯é¦–é¡µï¼šé¡¶éƒ¨æµ…è“æ¨ªå¹…é—®å€™ + å››å¤§åŠŸèƒ½åˆ—è¡¨ + å°åŠŸèƒ½å®«æ ¼ã€‚
+ * UI ä¸é…è‰²å¯¹é½ç”¨æˆ·åŸå§‹ XDYou_HarmonyOS ä¸»é¡µï¼ˆç™½åº• #fefefeã€å¡ç‰‡ #f7f7ffã€æ·±è“ #3f5f90ï¼‰ã€‚
+ */
+@Component
+export default struct Home {
+  @StorageLink('accent_color') accentColor: string = '#3f5f90';
+  @StorageLink('home_elec_remain') elecRemain: string = 'â€”';
+  @StorageLink('home_elec_readtime') elecReadTime: string = 'â€”';
+  @StorageLink('home_lib_borrow') libBorrow: string = 'â€”';
+  @StorageLink('home_lib_overdue') libOverdue: string = 'â€”';
+  @StorageLink('home_card_balance') cardBalance: string = 'â€”';
+  @StorageLink('home_card_consume') cardConsume: string = 'â€”';
+  @StorageLink('home_card_consume_date') cardConsumeDate: string = 'â€”';
+  @StorageLink('home_net_used') netUsed: string = 'â€”';
+  @StorageLink('home_net_devices') netDevices: string = 'â€”';
+
+  @State greeting: string = 'ä¸‹åˆå¥½';
+  @State currentWeek: number = 1;
+  @State isGuest: boolean = false;
+  @State refreshing: boolean = false;
+  @State versionText: string = '';
+  @State todayClasses: ClassItemModel[] = [];
+  @State classLoaded: boolean = false;
+  @State statusBarHeight: number = 0;
+  @State showQrDialog: boolean = false;
+  @State qrPm: image.PixelMap | null = null;
+  private endCheckTimer: number = -1;
+
+  private smallFunctions: SmallFunctionItem[] = [
+    new SmallFunctionItem('æˆç»©æŸ¥è¯¢', $r('app.media.gradeinquiry'), 'pages/Score'),
+    new SmallFunctionItem('è€ƒè¯•å®‰æ’', $r('app.media.examschedule'), 'pages/Exam'),
+    new SmallFunctionItem('ç©ºé—²æ•™å®¤', $r('app.media.availableclassrooms'), 'pages/EmptyClassroom'),
+    new SmallFunctionItem('è€ƒå‹¤æŸ¥è¯¢', $r('app.media.attendance'), 'pages/Attendance'),
+    new SmallFunctionItem('æ ¡å›­ç½‘', $r('app.media.networkusage'), 'pages/SchoolNet'),
+    new SmallFunctionItem('å®¿èˆæ°´æœº', $r('app.media.water'), 'pages/DormWater'),
+    new SmallFunctionItem('å®éªŒä¿¡æ¯', $r('app.media.physicsexperiment'), 'pages/Experiment'),
+    new SmallFunctionItem('ä½“è‚²ä¿¡æ¯', $r('app.media.sportsinformation'), 'pages/Sport')
+  ];
+
+  aboutToAppear(): void {
+    this.loadStatusBarHeight();
+    const hour: number = new Date().getHours();
+    if (hour < 6) {
+      this.greeting = 'å¤œæ·±äº†';
+    } else if (hour < 12) {
+      this.greeting = 'ä¸Šåˆå¥½';
+    } else if (hour < 18) {
+      this.greeting = 'ä¸‹åˆå¥½';
+    } else {
+      this.greeting = 'æ™šä¸Šå¥½';
+    }
+    // åŒä¿é™©ï¼šå·²ç™»å½•æ—¶å³ä½¿æ®‹ç•™æ—§çš„ is_guest æ ‡è®°ï¼Œä¹ŸæŒ‰éæ¸¸å®¢æ¸²æŸ“
+    this.isGuest = PreferenceUtil.getBool('is_guest', false) &&
+      !PreferenceUtil.getBool('is_logged_in', false);
+    this.currentWeek = SemesterUtil.calcCurrentWeekFromNow();
+    VersionService.getCurrentVersion().then((v: string) => {
+      this.versionText = v;
+    }).catch(() => {
+      this.versionText = '1.0.0';
+    });
+    this.loadData();
+    // æ¯ 60 ç§’å¤æŸ¥ä¸€æ¬¡ï¼Œå®æ—¶éšè—å·²ç»ä¸Šå®Œçš„è¯¾ç¨‹ï¼ˆä¸æ¡Œé¢å¡ç‰‡é€»è¾‘ä¸€è‡´ï¼‰
+    this.endCheckTimer = setInterval(() => {
+      this.filterEndedClasses();
+    }, 60000);
+  }
+
+  aboutToDisappear(): void {
+    if (this.endCheckTimer >= 0) {
+      clearInterval(this.endCheckTimer);
+      this.endCheckTimer = -1;
+    }
+  }
+
+  private loadStatusBarHeight(): void {
+    try {
+      window.getLastWindow(getContext(this)).then((win: window.Window) => {
+        const area: window.AvoidArea = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM);
+        this.statusBarHeight = area.topRect.height;
+      }).catch(() => {
+      });
+    } catch (e) {
+    }
+  }
+
+  private checkUpdate(): void {
+    VersionService.checkForUpdate().then((info) => {
+      if (info !== null) {
+        ToastUtil.show('å‘ç°æ–°ç‰ˆæœ¬ï¼š' + info.version);
+      } else {
+        ToastUtil.show('å½“å‰å·²æ˜¯æœ€æ–°ç‰ˆæœ¬');
+      }
+    }).catch(() => {
+      ToastUtil.show('æ£€æŸ¥æ›´æ–°å¤±è´¥');
+    });
+  }
+
+  private async loadData(): Promise<void> {
+    this.refreshing = true;
+    try {
+      if (!this.isGuest) {
+        // æœ¬åœ°æ²¡æœ‰å­¦æœŸè®°å½•æ—¶å…ˆåŒæ­¥å­¦æ ¡ç³»ç»Ÿçš„å½“å‰å­¦æœŸï¼›ç”¨æˆ·æ‰‹åŠ¨åˆ‡æ¢è¿‡çš„å­¦æœŸåˆ™ä¿ç•™
+        let semCode: string = PreferenceUtil.getString('current_semester');
+        if (semCode.length === 0) {
+          try {
+            semCode = await EhallService.getInstance().syncSemesterInfo();
+          } catch (e) {
+            semCode = SemesterUtil.getCurrentSemesterCode();
+          }
+        }
+        // ç¡®ä¿å½“å‰å­¦æœŸå¼€å­¦æ—¥/å‘¨æ•°å·²åŒæ­¥ï¼Œå‘¨æ•°æ˜¾ç¤ºä¸å­¦æ ¡ä¸€è‡´
+        try {
+          await SemesterUtil.ensureCalendar(semCode);
+        } catch (e) {
+        }
+        const sid: string = PreferenceUtil.getString('ids_account');
+        // ä»å­¦æ ¡æ ¡å†æ¥å£å–çœŸå®å¼€å­¦æ—¥ï¼ˆcxjcs.do â†’ XQKSRQï¼‰ï¼Œå‘¨æ•°ä»¥æ­¤ä¸ºå‡†
+        this.currentWeek = SemesterUtil.calcCurrentWeekFromNow();
+        await HomeDataProvider.load();
+        await this.loadTodayClasses(semCode, sid);
+      }
+      this.currentWeek = SemesterUtil.calcCurrentWeekFromNow();
+    } catch (e) {
+    }
+    this.refreshing = false;
+  }
+
+  private async loadTodayClasses(semCode: string, sid: string): Promise<void> {
+    this.classLoaded = false;
+    this.todayClasses = [];
+    try {
+      const body: string = await ClassService.getInstance().getClassTable(semCode, sid, false);
+      // è¯¾è¡¨è½ç›˜ï¼Œä¾›æ¡Œé¢å¡ç‰‡è¯»å–
+      EhallService.syncClassTableToCard(semCode, body);
+      const all: ClassItemModel[] = ClassService.parseClassTable(body);
+      const now: Date = new Date();
+      const day: number = now.getDay() === 0 ? 7 : now.getDay();
+      const list: ClassItemModel[] = [];
+      for (const c of all) {
+        if (c.skxq === day.toString() &&
+          c.skzc.length >= this.currentWeek &&
+          c.skzc.charAt(this.currentWeek - 1) === '1') {
+          list.push(c);
+        }
+      }
+      list.sort((a: ClassItemModel, b: ClassItemModel) => parseInt(a.ksjc) - parseInt(b.ksjc));
+      // å·²ä¸Šå®Œçš„è¯¾ç¨‹ç›´æ¥éšè—ï¼ˆä¸æ¡Œé¢å¡ç‰‡ä¸€è‡´ï¼‰
+      this.todayClasses = list.filter((c: ClassItemModel) => !this.isSectionEnded(c.jsjc));
+      this.classLoaded = true;
+    } catch (e) {
+      this.classLoaded = false;
+    }
+  }
+
+  // åˆ¤æ–­æŸèŠ‚è¯¾æ˜¯å¦å·²ç»“æŸï¼ˆç»“æŸæ—¶é—´å·²è¿‡å³éšè—ï¼Œä¸ ClassFormData.isClassEnded ä¸€è‡´ï¼‰
+  private isSectionEnded(endSection: string): boolean {
+    const sec: number = parseInt(endSection);
+    if (isNaN(sec) || sec < 1) {
+      return false;
+    }
+    const idx: number = (sec - 1) * 2 + 1;
+    if (idx >= SYSJ_SECTION_TIMES.length) {
+      return false;
+    }
+    const endStr: string = SYSJ_SECTION_TIMES[idx];
+    const parts: string[] = endStr.split(':');
+    if (parts.length !== 2) {
+      return false;
+    }
+    const endMin: number = parseInt(parts[0]) * 60 + parseInt(parts[1]);
+    const now: Date = new Date();
+    const nowMin: number = now.getHours() * 60 + now.getMinutes();
+    return nowMin > endMin;
+  }
+
+  // å®æ—¶å¤æŸ¥ï¼šæŠŠå·²ç»ä¸Šå®Œçš„è¯¾ç¨‹ä»ä»Šæ—¥åˆ—è¡¨é‡Œç§»é™¤
+  private filterEndedClasses(): void {
+    if (this.todayClasses.length === 0) {
+      return;
+    }
+    const remaining: ClassItemModel[] =
+      this.todayClasses.filter((c: ClassItemModel) => !this.isSectionEnded(c.jsjc));
+    if (remaining.length !== this.todayClasses.length) {
+      this.todayClasses = remaining;
+    }
+  }
+
+  private sectionClock(section: string, isEnd: boolean): string {
+    const sec: number = parseInt(section);
+    if (isNaN(sec) || sec < 1) {
+      return '';
+    }
+    const idx: number = (sec - 1) * 2 + (isEnd ? 1 : 0);
+    if (idx < SYSJ_SECTION_TIMES.length) {
+      return SYSJ_SECTION_TIMES[idx].substring(0, 5);
+    }
+    return '';
+  }
+
+  private todayDateText(): string {
+    const now: Date = new Date();
+    const m: string = (now.getMonth() + 1).toString();
+    const d: string = now.getDate().toString();
+    const dow: number = now.getDay() === 0 ? 7 : now.getDay();
+    return m + 'æœˆ' + d + 'æ—¥ å‘¨' + (dow === 7 ? 'æ—¥' : 'ä¸€äºŒä¸‰å››äº”å…­'.charAt(dow - 1));
+  }
+
+  private weekInfoText(): string {
+    const semCode: string = SemesterUtil.getCurrentSemesterCode();
+    if (SemesterUtil.isDateInSemester(semCode, 20)) {
+      return 'ç¬¬ ' + this.currentWeek.toString() + ' å‘¨';
+    }
+    return 'å½“å‰åœ¨å‡æœŸä¸­';
+  }
+
+  @Builder
+  fourFunction(item: HomeFunctionItem, showQr: boolean = false) {
+    Row() {
+      Image(item.icon)
+        .width(28)
+        .height(28)
+        .margin({ left: 16, right: 16 })
+        .fillColor(this.accentColor)
+      Column() {
+        Text(item.title)
+          .fontSize(16)
+          .margin({ bottom: 2 })
+        Text(item.subtitle)
+          .fontSize(12)
+      }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+      if (showQr) {
+        // æ”¯ä»˜ç æŒ‰é’®ï¼šæ·±è“åœ†è§’çŸ©å½¢è¾¹æ¡†ï¼Œå†…å« icon + â€œæ”¯ä»˜ç â€æ–‡å­—
+        Row() {
+          Image($r('app.media.qrcode'))
+            .width(18)
+            .height(18)
+            .objectFit(ImageFit.Contain)
+            .fillColor(this.accentColor)
+          Text('æ”¯ä»˜ç ')
+            .fontSize(12)
+            .fontColor(this.accentColor)
+            .margin({ left: 4 })
+        }
+        .height(30)
+        .padding({ left: 10, right: 10 })
+        .borderRadius(8)
+        .border({ width: 1.5, color: this.accentColor })
+        .margin({ right: 16 })
+        .justifyContent(FlexAlign.Center)
+        .alignItems(VerticalAlign.Center)
+          .onClick(() => {
+            this.loadQr();
+          })
+      }
+    }
+    .width('100%')
+    .margin({ top: 16, bottom: 16 })
+    .onClick(() => {
+      router.pushUrl({ url: item.route });
+    })
+  }
+
+  private async loadQr(): Promise<void> {
+    try {
+      const base64: string = await SchoolCardService.getInstance().getQRCodeBase64();
+      const helper = new util.Base64Helper();
+      const bytes: Uint8Array = helper.decodeSync(base64.split(',')[1] ?? base64);
+      const buffer: ArrayBuffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+      const source: image.ImageSource = image.createImageSource(buffer);
+      this.qrPm = await source.createPixelMap();
+      this.showQrDialog = true;
+    } catch (e) {
+      ToastUtil.show('ä»˜æ¬¾ç åŠ è½½å¤±è´¥');
+    }
+  }
+
+  @Builder
+  qrDialog() {
+    Column() {
+      Row() {
+        Text('æ”¯ä»˜ç ')
+          .fontSize(16)
+          .fontWeight(FontWeight.Bold)
+          .fontColor('#182431')
+        Blank()
+        Text('âœ•')
+          .fontSize(18)
+          .fontColor('#999999')
+          .onClick(() => {
+            this.showQrDialog = false;
+          })
+      }
+      .width('100%')
+      .margin({ bottom: 14 })
+      if (this.qrPm !== null) {
+        Image(this.qrPm)
+          .width(200)
+          .height(200)
+          .objectFit(ImageFit.Contain)
+          .backgroundColor('#ffffff')
+          .padding(8)
+      }
+      Button('é‡æ–°åŠ è½½')
+        .fontSize(13)
+        .height(34)
+        .backgroundColor('#f7f7ff')
+        .fontColor('#3f5f90')
+        .margin({ top: 12 })
+        .onClick(() => {
+          this.loadQr();
+        })
+    }
+    .width('82%')
+    .padding(20)
+    .backgroundColor('#ffffff')
+    .borderRadius(16)
+  }
+
+  @Builder
+  smallCell(item: SmallFunctionItem) {
+    Column() {
+      Image(item.icon)
+        .height(28)
+        .fillColor(this.accentColor)
+      Text(item.title)
+        .fontSize(12)
+        .margin({ top: '6vp' })
+    }
+    .width('100%')
+    .margin({ top: 14, bottom: 14 })
+    .onClick(() => {
+      router.pushUrl({ url: item.route });
+    })
+  }
+
+  build() {
+    Stack() {
+      Column() {
+      // é¡¶éƒ¨æ¨ªå¹…ï¼ˆå¯¹æ ‡åŸå§‹ä¸»é¡µï¼š25% é«˜ã€æµ…è“ç´«åº•ã€æ·±è“é—®å€™è¯­ä½äºå·¦ä¸‹ï¼‰
+      Column() {
+        Column() {
+          Text(this.greeting + ' ä»Šå¤©å¦‚ä½•')
+            .fontSize(22)
+            .fontColor(this.accentColor)
+            .fontWeight(FontWeight.Medium)
+        }
+        .alignItems(HorizontalAlign.Start)
+        .padding({ left: 24, top: this.statusBarHeight, bottom: 12 })
+        .position({ x: 0, y: '100%' })
+        .translate({ y: '-100%' })
+      }
+      .height('25%')
+      .backgroundColor('#f7f7ff')
+      .width('100%')
+      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP])
+
+      // æ¸¸å®¢æ¨¡å¼æç¤ºæ¡
+      if (this.isGuest) {
+        Row() {
+          Text('æ¸¸å®¢æ¨¡å¼ä¸‹æ ¡å›­æ•°æ®åŠŸèƒ½ä¸å¯ç”¨ï¼Œç™»å½•åè§£é”å…¨éƒ¨åŠŸèƒ½')
+            .fontSize(12)
+            .fontColor(this.accentColor)
+            .layoutWeight(1)
+          Button('å»ç™»å½•')
+            .height(28)
+            .fontSize(12)
+            .backgroundColor('#3f5f90')
+            .fontColor('#ffffff')
+            .onClick(() => {
+              router.replaceUrl({ url: 'pages/Login' });
+            })
+        }
+        .width('100%')
+        .padding({ left: 16, right: 16, top: 8, bottom: 8 })
+        .backgroundColor('#FFF4CC')
+      }
+
+      Refresh({ refreshing: this.refreshing }) {
+        Scroll() {
+          Column() {
+            // è¯¾ç¨‹è¡¨å¡ç‰‡ï¼ˆå¯¹æ ‡ Flutter ClassTableCardï¼‰
+            Column() {
+              Row() {
+                Image($r('app.media.classtable'))
+                  .width(32)
+                  .height(32)
+                  .margin({ left: 16, right: 14 })
+                  .fillColor(this.accentColor)
+                Column() {
+                  Text(this.isGuest ? 'ç™»å½•åæŸ¥çœ‹ä»Šæ—¥è¯¾ç¨‹' :
+                    (this.todayClasses.length > 0 ? 'ä»Šæ—¥è¿˜æœ‰ ' + this.todayClasses.length.toString() + ' ä¸ªæ—¥ç¨‹' :
+                      (this.classLoaded ? 'ä»Šæ—¥å®‰æ’å®Œæˆ' : 'è¯·ç¨å€™ï¼Œæ­£åœ¨è·å–è¯¾ç¨‹ä¿¡æ¯')))
+                    .fontSize(20)
+                    .fontColor('#182431')
+                    .fontWeight(FontWeight.Medium)
+                  Text(this.todayDateText() + ' ' + this.weekInfoText())
+                    .fontSize(14)
+                    .fontColor('#182431')
+                    .margin({ top: 2 })
+                }
+                .alignItems(HorizontalAlign.Start)
+                .layoutWeight(1)
+              }
+              .width('100%')
+              .padding({ top: 12, bottom: 10 })
+
+              // ä»Šæ—¥è¯¾ç¨‹æ¡ç›®
+              ForEach(this.todayClasses, (course: ClassItemModel, index: number) => {
+                Row() {
+                  Row()
+                    .width(8)
+                    .height(38)
+                    .borderRadius(8)
+                    .backgroundColor(HOME_COURSE_COLORS[index % HOME_COURSE_COLORS.length])
+                    .margin({ left: 16, right: 10 })
+                  Column() {
+                    Text(course.kcm)
+                      .fontSize(16)
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor(HOME_COURSE_COLORS[index % HOME_COURSE_COLORS.length])
+                      .maxLines(1)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    Text(course.jasmc.length > 0 ? course.jasmc : 'åœ°ç‚¹å¾…å®š')
+                      .fontSize(14)
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor(HOME_COURSE_COLORS[index % HOME_COURSE_COLORS.length])
+                      .maxLines(1)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
+                      .margin({ top: 2 })
+                  }
+                  .alignItems(HorizontalAlign.Start)
+                  .layoutWeight(1)
+                  Column() {
+                    Text(this.sectionClock(course.ksjc, false))
+                      .fontSize(15)
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor(HOME_COURSE_COLORS[index % HOME_COURSE_COLORS.length])
+                    Text(this.sectionClock(course.jsjc, true))
+                      .fontSize(15)
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor(HOME_COURSE_COLORS[index % HOME_COURSE_COLORS.length])
+                      .margin({ top: 2 })
+                  }
+                  .alignItems(HorizontalAlign.End)
+                  .margin({ right: 16 })
+                }
+                .width('100%')
+                .padding({ top: 5, bottom: 5 })
+                .backgroundColor('#' + '20' + HOME_COURSE_COLORS[index % HOME_COURSE_COLORS.length])
+                .borderRadius(8)
+                .margin({ left: 12, right: 12, bottom: 6 })
+              }, (course: ClassItemModel, index: number) => course.kxh + '_' + index.toString())
+            }
+            .width('90%')
+            .backgroundColor('#f7f7ff')
+            .borderRadius(8)
+            .margin({ top: 16, bottom: 4 })
+            .onClick(() => {
+              router.pushUrl({ url: 'pages/Classtable' });
+            })
+
+            // å››å¤§åŠŸèƒ½åˆ—è¡¨
+            List() {
+              ListItem() {
+                Row() {
+                  this.fourFunction(new HomeFunctionItem('ç”¨ç”µæŸ¥è¯¢',
+                    this.elecRemain === 'â€”' ? 'â€”' : 'å‰©ä½™ ' + this.elecRemain + ' kWh',
+                    $r('app.media.electricitybillinquiry'), 'pages/Electricity'))
+                }
+                .backgroundColor('#f7f7ff')
+                .borderRadius(8)
+                .margin({ top: 4, bottom: 4 })
+              }
+              ListItem() {
+                Row() {
+                  this.fourFunction(new HomeFunctionItem('ç½‘ç»œç”¨é‡',
+                    this.netUsed === 'â€”' ? 'â€”' : 'å·²ä½¿ç”¨æµé‡ï¼š' + this.netUsed,
+                    $r('app.media.networkusage'), 'pages/SchoolNet'))
+                }
+                .backgroundColor('#f7f7ff')
+                .borderRadius(8)
+                .margin({ top: 4, bottom: 4 })
+              }
+              ListItem() {
+                Row() {
+                  this.fourFunction(new HomeFunctionItem('å›¾ä¹¦å€Ÿé˜…',
+                    this.libBorrow === 'â€”' ? 'â€”' : 'å€Ÿä¹¦ ' + this.libBorrow + ' æœ¬',
+                    $r('app.media.bookborrowing'), 'pages/Library'))
+                }
+                .backgroundColor('#f7f7ff')
+                .borderRadius(8)
+                .margin({ top: 4, bottom: 4 })
+              }
+              ListItem() {
+                Row() {
+                  this.fourFunction(new HomeFunctionItem('æ ¡å›­å¡',
+                    this.cardBalance === 'â€”' ? 'â€”' : 'ä½™é¢ Â¥' + this.cardBalance,
+                    $r('app.media.campuscard'), 'pages/SchoolCard'), true)
+                }
+                .backgroundColor('#f7f7ff')
+                .borderRadius(8)
+                .margin({ top: 4, bottom: 4 })
+              }
+            }
+            .width('90%')
+            .height('auto')
+
+            // å°åŠŸèƒ½å®«æ ¼
+            Grid() {
+              ForEach(this.smallFunctions, (item: SmallFunctionItem) => {
+                GridItem() {
+                  this.smallCell(item)
+                }
+                .backgroundColor('#f7f7ff')
+                .borderRadius(8)
+              }, (item: SmallFunctionItem) => item.route)
+            }
+            .width('90%')
+            .height(172)
+            .columnsTemplate('1fr 1fr 1fr 1fr')
+            .rowsTemplate('1fr 1fr')
+            .columnsGap(8)
+            .rowsGap(8)
+            .padding({ top: 12 })
+
+            // æ£€æŸ¥æ›´æ–°ï¼ˆåº•éƒ¨ï¼‰
+            Row() {
+              Text('æ£€æŸ¥æ›´æ–°')
+                .fontSize(13)
+                .fontColor(this.accentColor)
+              Blank()
+              Text('ç‰ˆæœ¬ ' + this.versionText)
+                .fontSize(12)
+                .fontColor('#667085')
+            }
+            .width('90%')
+            .padding({ top: 8, bottom: 8, left: 8, right: 8 })
+            .onClick(() => {
+              this.checkUpdate();
+            })
+
+            Blank().height(20)
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Center)
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .scrollBar(BarState.Off)
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+      }
+      .width('100%')
+      .layoutWeight(1)
+      .onRefreshing(() => {
+        this.loadData();
+      })
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor('#fefefe')
+
+      if (this.showQrDialog) {
+        Stack({ alignContent: Alignment.Center }) {
+          Column()
+            .width('100%')
+            .height('100%')
+            .backgroundColor(0x66000000)
+            .onClick(() => {
+              this.showQrDialog = false;
+            })
+          this.qrDialog()
+        }
+        .width('100%')
+        .height('100%')
+      }
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+ÀÔrEœ¬@ohos.router¶@ohos.multimedia.imageª@ohos.util¬@ohos.windowÙ!../common/database/PreferenceUtil¸../services/ClassService¸../services/EhallServiceº../services/VersionService¼../services/HomeDataProvider²../services/Models¹../common/utils/ToastUtil½../services/SchoolCardServiceÔrF—ªassertions¨external¢id¤meta±moduleSideEffectsªresolvedByµsyntheticNamedExportsAÃÙf hvigor_ignore_D:_Program Files_Huawei_DevEco Studio_sdk_default_openharmony_ets_api_@ohos.router.d.tsAÃªoh-resolveÂFAÃÙp hvigor_ignore_D:_Program Files_Huawei_DevEco Studio_sdk_default_openharmony_ets_api_@ohos.multimedia.image.d.tsAÃªoh-resolveÂFAÃÙd hvigor_ignore_D:_Program Files_Huawei_DevEco Studio_sdk_default_openharmony_ets_api_@ohos.util.d.tsAÃªoh-resolveÂFAÃÙf hvigor_ignore_D:_Program Files_Huawei_DevEco Studio_sdk_default_openharmony_ets_api_@ohos.window.d.tsAÃªoh-resolveÂFAÂÙSX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\common\database\PreferenceUtil.etsAÃªoh-resolveÂFAÂÙJX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\services\ClassService.etsAÃªoh-resolveÂFAÂÙJX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\services\EhallService.etsAÃªoh-resolveÂFAÂÙLX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\services\VersionService.etsAÃªoh-resolveÂFAÂÙNX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\services\HomeDataProvider.etsAÃªoh-resolveÂFAÂÙDX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\services\Models.etsAÃªoh-resolveÂFAÂÙKX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\common\utils\ToastUtil.etsAÃªoh-resolveÂFAÂÙOX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\services\SchoolCardService.etsAÃªoh-resolveÂ“ÔrG–§version¤fileªsourceRoot§sources¥names¨mappings§Home.js ‘¨Home.etsÜP–”   ”  
+”  ”  ”!  $”"  %˜”   ” ”	 	” ” ” ”ÌB ÌB”ÌC ÌC–”   ” 	” ” ”* %”+ &–”   ” 	” ” ” !” "–”   ” 	” ” ”! #”" $˜”   ” ”	 	” ” ”! !”? ?”Ì@ Ì@š”   ” ”	 	” ” ”# #”% %”+ +”ÌE ÌE”ÌF ÌF˜”   ” ”	 	” ” ” ”7 7”8 8˜”   ” ”	 ” +” -”# 3”7 ÌG”8 ÌH˜”  	 ” 	”	 		” 	” 	” 	”; 	;”< 	<˜”  
+ ” 
+”	 
+	” 
+” 
+”" 
+"”ÌA 
+ÌA”ÌB 
+ÌB˜”   ” ”	 	” ” ” ”5 5”6 6””   ” ” ” %š” ” ” ” ” ”# !”% #”. ,”0 .”9 7š” ” ” ” ” ”# !”% #”. ,”0 .”9 7’” ” “”   ” ” ™” ” ” ” ” -”! /”% =”' ?”, ÌL•” ” ” ” ” •” ” 
+” ” ” “” ” ”Ìy 0•” ” ” ” ” —” ” ” 	” ” ” ” —” ” ” 	” ” ”  ”! —” ” ” 	” ” ” ” —” ” ” 	” ” ” ” ’” ” ‘” “”    ”  ”  —” %” %” %” %” %+” %-”" %:•” !” !” !” !” !“” "” "”Ìy "0•” #” #” #” #” #—” &” &” &	” &” &” &” &—” '” '” '	” '” '” '” '—” (” (” (	” (” (” (” (’” )” )‘” *–”  1 ” 1” 1” 1” 1” 1‘” 0 ””4 2”ÌB 2”ÌD 25”ÌM 2>””3 3”ÌE 3!”ÌG 38”ÌJ 3;””5 4”ÌI 4#”ÌK 4<”ÌN 4?””2 5”ÌC 5 ”ÌE 56”ÌH 59””3 6”ÌE 6!”ÌG 68”ÌJ 6;””4 7”ÌG 7"”ÌI 7:”ÌL 7=””4 8”ÌG 8"”ÌI 8:”ÌL 8=””8 9”ÌP 9'”ÌR 9ÌC”ÌU 9ÌF””0 :”? :”ÌA :2”ÌD :5””3 ;”ÌE ;!”ÌG ;8”ÌJ ;;’”7 =”< =!’”: >”; > ’”6 ?”; ?!’”9 Ì@”> Ì@$’”: ÌA”< ÌA!’”; ÌB*”= ÌB,’”: ÌC ”? ÌC%’”> ÌD#”? ÌD$’”; ÌE!”Ì@ ÌE&’”3 ÌF'”7 ÌF+“” ÌG"” ÌG#” ÌG$‘” ÌI0˜” ÌJ” ÌJ”! ÌJ”" ÌJ”( ÌJ ”Ì ÌJÌ@”Ì ÌJÌM”Ì ÌJÌN˜” ÌK” ÌK”! ÌK”" ÌK”( ÌK ”Ì ÌKÌ@”Ìœ ÌKÌL”Ì ÌKÌM˜” ÌL” ÌL”! ÌL”" ÌL”( ÌL ”Ì ÌLÌG”Ì¦ ÌLÌ]”Ì§ ÌLÌ^˜” ÌM” ÌM”! ÌM”" ÌM”( ÌM ”Ì ÌM>”Ì¢ ÌMÌP”Ì£ ÌMÌQ˜” ÌN” ÌN”! ÌN”" ÌN”' ÌN”Ì ÌN?”Ì  ÌNÌP”Ì¡ ÌNÌQ˜” ÌO” ÌO”! ÌO”" ÌO”( ÌO ”Ì ÌO9”Ì¡ ÌOÌJ”Ì¢ ÌOÌK˜” ÌP” ÌP”! ÌP”" ÌP”( ÌP ”Ì ÌPÌE”Ì¢ ÌPÌW”Ì£ ÌPÌX˜” ÌQ” ÌQ”! ÌQ”" ÌQ”( ÌQ ”Ì ÌQÌE”Ì ÌQÌR”Ì ÌQÌS‘”	 ÌR‘” *’” 2” 2*’” 2” 2*’” 3#” 3-’” 3#” 3-’” 4%” 41’” 4%” 41’” 5"” 5+’” 5"” 5+’” 6#” 6-’” 6#” 6-’” 7$” 7/’” 7$” 7/’” 8$” 8/’” 8$” 8/’” 9)” 98’” 9)” 98’” : ” :'’” : ” :'’” ;#” ;-’” ;#” ;-’” =	” =’” =	” =’” >	” >’” >	” >’” ?	” ?’” ?	” ?’” Ì@	” Ì@’” Ì@	” Ì@’” ÌA	” ÌA’” ÌA	” ÌA’” ÌB	” ÌB’” ÌB	” ÌB’” ÌC	” ÌC’” ÌC	” ÌC’” ÌD	” ÌD’” ÌD	” ÌD’” ÌE	” ÌE’” ÌE	” ÌE’” ÌF	” ÌF’” ÌF	” ÌF’” ÌT” ÌT–” ÌU” ÌU” ÌU	”  ÌU”" ÌU”# ÌU›” ÌV” ÌV
+” ÌV” ÌV” ÌV” ÌV!” ÌV#”  ÌV$”( ÌV,”* ÌV.”+ ÌV/–” ÌW” ÌW” ÌW” ÌW” ÌW” ÌW—” ÌX” ÌX
+” ÌX” ÌX” ÌX”! ÌX”" ÌX‘”	 ÌY–” ÌY” ÌY” ÌY” ÌY” ÌY” ÌY—” ÌZ” ÌZ
+” ÌZ” ÌZ” ÌZ”! ÌZ”" ÌZ‘”	 Ì[–” Ì[” Ì[” Ì[” Ì[” Ì[” Ì[—” Ì\” Ì\
+” Ì\” Ì\” Ì\”! Ì\”" Ì\‘”	 Ì]‘” Ì]—” Ì^” Ì^
+” Ì^” Ì^” Ì^”! Ì^”" Ì^‘”	 Ì_’” Ì`”- Ì`)” Ìa” Ìa” Ìa	” Ìa” Ìa”% Ìa!”& Ìa"”- Ìa)”. Ìa*”8 Ìa4”: Ìa6”? Ìa;”Ì@ Ìa<›” Ìb” Ìb” Ìb” Ìb”# Ìb”$ Ìb”2 Ìb,”4 Ìb.”9 Ìb3”: Ìb4”; Ìb5š” Ìc” Ìc” Ìc	” Ìc” Ìc”' Ìc#”( Ìc$”> Ìc:”Ì@ Ìc<”ÌA Ìc=œ” Ìd” Ìd” Ìd”( Ìd$”* Ìd&”+ Ìd'”/ Ìd+”0 Ìd,”1 Ìd-”2 Ìd6”4 Ìd8”6 Ìd:—” Ìe” Ìe
+” Ìe” Ìe” Ìe”  Ìe”! Ìe˜” Ìf”	 Ìf”
+ Ìf” Ìf” Ìf” Ìf” Ìf” Ìf—” Ìg” Ìg
+” Ìg” Ìg” Ìg”& Ìg ”' Ìg!”” Ìh”	 Ìh”
+ Ìh” Ìh–” Ìi” Ìi” Ìi	” Ìi” Ìi” Ìi’” Ìj”, Ìj(™” Ìk” Ìk” Ìk	” Ìk” Ìk”( Ìk$”) Ìk%”, Ìk(”. Ìk*–” Ìl” Ìl
+” Ìl”# Ìl”% Ìl”& Ìl –” Ìm”	 Ìm” Ìm” Ìm” Ìm” Ìm’” Ìn” Ìn’” Ìp” Ìp˜” Ìq” Ìq” Ìq” Ìq” Ìq”" Ìq”# Ìq”% Ìq!˜” Ìr” Ìr” Ìr” Ìr” Ìr”, Ìr&”- Ìr'”. Ìr(˜” Ìs” Ìs
+” Ìs” Ìs”! Ìs”" Ìs”# Ìs”$ Ìs‘”	 Ìt’” Ìu” Ìu’” Ìw
+” Ìw’” Ìx” ÌxÜ ” Ìy” Ìy” Ìy”  Ìy”! Ìy”+ Ìy%”, Ìy&”0 Ìy*”1 Ìy+”2 Ìy,”3 Ìy-”7 Ìy1”8 Ìy2”9 Ìy3”< ÌyÌE”> ÌyÌG”Ì@ ÌyÌIŸ” Ìz” Ìz” Ìz” Ìz'”  Ìz*”! Ìz+”3 Ìz=”4 Ìz>”: ÌzÌD”; ÌzÌE”ÌH ÌzÌR”ÌI ÌzÌS”ÌT ÌzÌ^”ÌU ÌzÌ_”ÌV ÌzÌ`›” Ì{” Ì{” Ì{”$ Ì{”' Ì{”+ Ì{#”, Ì{$”3 Ì{+”4 Ì{,”: Ì{2”; Ì{3˜” Ì|” Ì|” Ì|” Ì|	” Ì|” Ì|” Ì|” Ì|”” Ì}” Ì}” Ì}” Ì}	‘”	 Ì~”” Ì~” Ì~” Ì~” Ì~‘”	 Ì’” Ì€” Ì€’” Ì‚
+” Ì‚œ” Ìƒ” Ìƒ” Ìƒ”% Ìƒ!”' Ìƒ#”( Ìƒ$”, Ìƒ(”- Ìƒ)”. Ìƒ*”2 Ìƒ.”4 Ìƒ0”6 Ìƒ2–” Ì„” Ì„
+” Ì„” Ì„” Ì„” Ì„œ” Ì…” Ì…” Ì…” Ì…” Ì…”' Ì…”* Ì…"”. Ì…&”/ Ì…'”6 Ì….”7 Ì…/”8 Ì…0‘” Ì†‘” Ì†˜” Ì‡” Ì‡” Ì‡” Ì‡” Ì‡”) Ì‡!”* Ì‡"”+ Ì‡#‘” Ìˆ˜” Ì‰”	 Ì‰”
+ Ì‰” Ì‰” Ì‰” Ì‰” Ì‰” Ì‰˜” ÌŠ” ÌŠ” ÌŠ” ÌŠ” ÌŠ”# ÌŠ”$ ÌŠ”% ÌŠ”” Ì‹”	 Ì‹”
+ Ì‹” Ì‹’” ÌŒ” ÌŒ”” Ì
+”	 Ì”
+ Ì” Ì—” Ì” Ì” Ì	” Ì” Ì” Ì” Ì’” Ì” Ì—” Ì‘” Ì‘
+” Ì‘” Ì‘” Ì‘” Ì‘” Ì‘’” Ì’”6 Ì’.›” Ì“” Ì“” Ì“” Ì“”, Ì“,”- Ì“-”6 Ì“6”7 Ì“7”ÌI Ì“ÌI”ÌJ Ì“ÌJ”ÌK Ì“ÌK˜” Ì”” Ì”” Ì”” Ì””" Ì””' Ì””( Ì” ”* Ì”"’” Ì•
+” Ì•œ” Ì–” Ì–”" Ì–”( Ì–”4 Ì–(”5 Ì–)”Ì@ Ì–4”ÌB Ì–6”ÌC Ì–7”ÌS Ì–ÌG”ÌU Ì–ÌI”ÌV Ì–ÌJ‘” Ì—”” Ì—” Ì—” Ì—” Ì—˜” Ì˜” Ì˜”" Ì˜”. Ì˜"”/ Ì˜#”ÌE Ì˜9”ÌG Ì˜;”ÌH Ì˜<‘” Ì™‘” Ìš	’” Ì›”, Ì›$’” Ìœ” Ìœ™” Ì
+” Ì”& Ì”' Ì”5 Ì+”6 Ì,”= Ì3”> Ì4”? Ì5‘” Ì	”” Ì
+” Ì” Ì” Ì‘” ÌŸ	›” Ì ” Ì ” Ì ” Ì ”* Ì *”+ Ì +”4 Ì 4”5 Ì 5”ÌB Ì ÌB”ÌC Ì ÌC”ÌD Ì ÌD’” Ì¡”: Ì¡2š” Ì¢” Ì¢” Ì¢”  Ì¢”# Ì¢”/ Ì¢'”0 Ì¢(”ÌF Ì¢>”ÌH Ì¢Ì@”ÌI Ì¢ÌA—” Ì£” Ì£”& Ì£”' Ì£”+ Ì£#”- Ì£%”. Ì£&›” Ì¤” Ì¤” Ì¤” Ì¤”+ Ì¤#”, Ì¤$”3 Ì¤+”5 Ì¤-”8 Ì¤0”9 Ì¤1”: Ì¤2‘” Ì¥š” Ì¦” Ì¦
+” Ì¦” Ì¦” Ì¦”+ Ì¦%”, Ì¦&”ÌB Ì¦<”ÌD Ì¦>”ÌE Ì¦?‘”	 Ì§”” Ì§” Ì§” Ì§” Ì§‘”	 Ì¨—” Ì©” Ì©” Ì©	” Ì©” Ì©” Ì©”  Ì©’” Ìª” Ìª˜” Ì¬
+”	 Ì¬”
+ Ì¬” Ì¬ ” Ì¬!”" Ì¬0”$ Ì¬2”' Ì¬=—” Ì­” Ì­” Ì­	” Ì­” Ì­”  Ì­”! Ì­—” Ì®” Ì®” Ì®	” Ì®” Ì®” Ì®” Ì®’” Ì¯” Ì¯Ü ” Ì°” Ì°” Ì°” Ì°” Ì°!”+ Ì°-”, Ì°.”7 Ì°9”9 Ì°;”: Ì°<”ÌG Ì°ÌI”ÌH Ì°ÌJ”ÌO Ì°ÌQ”ÌQ Ì°ÌS”ÌT Ì°ÌV”ÌV Ì°ÌX”Ì[ Ì°Ì]”Ì\ Ì°Ì^”Ì] Ì°Ì_’” Ì±” Ì±š” Ì²” Ì²” Ì²”- Ì²'”. Ì²(”5 Ì²/”7 Ì²1”; Ì²5”< Ì²6”= Ì²7›” Ì³” Ì³” Ì³” Ì³$”$ Ì³0”% Ì³1”4 Ì³Ì@”5 Ì³ÌA”9 Ì³ÌE”: Ì³ÌF”; Ì³ÌG˜” Ì´” Ì´” Ì´” Ì´” Ì´”  Ì´ ”" Ì´"”# Ì´#Ü ” Ìµ” Ìµ” Ìµ” Ìµ” Ìµ” Ìµ”" Ìµ$”$ Ìµ&”) Ìµ+”* Ìµ,”+ Ìµ-”, Ìµ.”- Ìµ/”. Ìµ0”/ Ìµ1”0 Ìµ2”1 Ìµ3”4 Ìµ6”5 Ìµ7”; Ìµ=”= Ìµ?”> ÌµÌ@–” Ì¶” Ì¶” Ì¶” Ì¶%” Ì¶'” Ì¶(—” Ì·” Ì·” Ì·” Ì·” Ì·” Ì·”! Ì·š” Ì¸” Ì¸” Ì¸” Ì¸” Ì¸” Ì¸”" Ì¸”# Ì¸”+ Ì¸#”- Ì¸%š” Ì¹
+” Ì¹” Ì¹” Ì¹” Ì¹”! Ì¹”% Ì¹”) Ì¹”* Ì¹ ”5 Ì¹+Ü ” Ìº
+” Ìº” Ìº” Ìº” Ìº”! Ìº”" Ìº”& Ìº”' Ìº”2 Ìº(”5 Ìº+”6 Ìº,”7 Ìº-”< Ìº2”? Ìº5”ÌA Ìº7˜” Ì»
+” Ì»” Ì»” Ì»” Ì»” Ì»”  Ì»”! Ì»‘” Ì¼	‘” Ì½Ü ” Ì¾” Ì¾
+” Ì¾” Ì¾” Ì¾” Ì¾” Ì¾"” Ì¾$” Ì¾5” Ì¾7” Ì¾9”  Ì¾:”( Ì¾ÌB”) Ì¾ÌC”* Ì¾ÌD”+ Ì¾ÌE”/ Ì¾ÌI”0 Ì¾ÌJ”3 Ì¾ÌM”; Ì¾ÌU”< Ì¾ÌV”= Ì¾ÌW”> Ì¾ÌX”ÌB Ì¾Ì\”ÌC Ì¾Ì]”ÌD Ì¾Ì^”ÌE Ì¾Ì_’” Ì¿”" Ì¿Ü ” ÌÀ” ÌÀ
+” ÌÀ” ÌÀ”  ÌÀ”$ ÌÀ”% ÌÀ”+ ÌÀ%”, ÌÀ&”- ÌÀ'”. ÌÀ8”0 ÌÀ:”2 ÌÀ<”3 ÌÀ=”4 ÌÀ>”8 ÌÀÌB”9 ÌÀÌC”ÌG ÌÀÌQ”ÌH ÌÀÌR”ÌI ÌÀÌS”ÌJ ÌÀÌT”ÌN ÌÀÌX”ÌO ÌÀÌY”ÌP ÌÀÌZ”ÌQ ÌÀÌ[—” ÌÁ” ÌÁ
+” ÌÁ” ÌÁ” ÌÁ”# ÌÁ”$ ÌÁ‘”	 ÌÂ”” ÌÂ” ÌÂ” ÌÂ” ÌÂ—” ÌÃ” ÌÃ
+” ÌÃ” ÌÃ” ÌÃ”$ ÌÃ”% ÌÃ‘”	 ÌÄ’” ÌÅ” ÌÅ’” ÌÇ”< ÌÇ:”” ÌÈ
+” ÌÈ” ÌÈ” ÌÈ+™” ÌÉ” ÌÉ
+” ÌÉ” ÌÉ” ÌÉ ” ÌÉ!”' ÌÉ+”( ÌÉ,”) ÌÉ-›” ÌÊ” ÌÊ” ÌÊ” ÌÊ” ÌÊ” ÌÊ” ÌÊ” ÌÊ”  ÌÊ”! ÌÊ”# ÌÊ”” ÌË” ÌË” ÌË” ÌË‘”	 ÌÌ” ÌÍ” ÌÍ
+” ÌÍ” ÌÍ” ÌÍ” ÌÍ” ÌÍ” ÌÍ ” ÌÍ!”  ÌÍ$”! ÌÍ%”$ ÌÍ(”% ÌÍ)”& ÌÍ*˜” ÌÎ” ÌÎ” ÌÎ” ÌÎ”% ÌÎ!”& ÌÎ"”, ÌÎ(”. ÌÎ*”” ÌÏ” ÌÏ” ÌÏ” ÌÏ‘”	 ÌĞ™” ÌÑ” ÌÑ
+” ÌÑ” ÌÑ”) ÌÑ-”* ÌÑ.”- ÌÑ1”. ÌÑ2”/ ÌÑ3›” ÌÒ” ÌÒ
+” ÌÒ” ÌÒ” ÌÒ"” ÌÒ#”" ÌÒ(”# ÌÒ)”& ÌÒ,”' ÌÒ-”( ÌÒ.˜” ÌÓ” ÌÓ” ÌÓ” ÌÓ” ÌÓ” ÌÓ” ÌÓ”  ÌÓ”” ÌÔ” ÌÔ” ÌÔ” ÌÔ‘”	 ÌÕÜ ” ÌÖ” ÌÖ
+” ÌÖ” ÌÖ” ÌÖ#”  ÌÖ$”% ÌÖ)”& ÌÖ*”' ÌÖ+”( ÌÖ,”) ÌÖ-”, ÌÖ0”. ÌÖ2”1 ÌÖ5”9 ÌÖ=”: ÌÖ>”? ÌÖÌC”Ì@ ÌÖÌD”ÌA ÌÖÌE”ÌB ÌÖÌF”ÌC ÌÖÌG”ÌD ÌÖÌH˜” Ì×” Ì×
+” Ì×” Ì×” Ì×” Ì×” Ì× ” Ì×!Ü ” ÌØ” ÌØ
+” ÌØ” ÌØ” ÌØ” ÌØ”# ÌØ'”% ÌØ)”( ÌØ,”* ÌØ.”- ÌØ1”0 ÌØ4”1 ÌØ5”; ÌØ?”= ÌØÌA”> ÌØÌB–” ÌÙ” ÌÙ” ÌÙ” ÌÙ” ÌÙ” ÌÙ’” ÌÚ” ÌÚ’” ÌÜ” ÌÜ’” Ìİ
+” Ìİš” ÌŞ” ÌŞ” ÌŞ” ÌŞ” ÌŞ” ÌŞ”$ ÌŞ ”) ÌŞ%”* ÌŞ&”, ÌŞ(’” Ìß” Ìß‘”	 ÌàÜ ” Ìá” Ìá
+” Ìá” Ìâ” Ìâ
+” Ìâ”+ Ìâ”, Ìâ”2 Ìâ”3 Ìâ”4 Ìâ ”5 Ìâ1”7 Ìâ3”9 Ìâ5”: Ìâ6”; Ìâ7”? Ìâ;”Ì@ Ìâ<”ÌN ÌâÌJ”ÌO ÌâÌK”ÌP ÌâÌL”ÌQ ÌâÌM”ÌU ÌâÌQ”ÌV ÌâÌR”ÌW ÌâÌS”ÌX ÌâÌTœ” Ìã” Ìã” Ìã” Ìã” Ìã”! Ìã”% Ìã!”& Ìã"”2 Ìã.”3 Ìã/”9 Ìã5”; Ìã7—” Ìä” Ìä
+” Ìä” Ìä”  Ìä”) Ìä#”* Ìä$‘”	 Ìå’” Ìæ” Ìæ–” Ìè
+” Ìè” Ìè” Ìè&” Ìè(” Ìè6™” Ìé” Ìé
+” Ìé” Ìé” Ìé ” Ìé!”$ Ìé(”% Ìé)”& Ìé*›” Ìê” Ìê” Ìê” Ìê” Ìê” Ìê” Ìê” Ìê”  Ìê”! Ìê”# Ìê”” Ìë” Ìë” Ìë” Ìë‘”	 ÌìÜ ” Ìí” Ìí
+” Ìí” Ìí” Ìí” Ìí” Ìí” Ìí ” Ìí!”  Ìí$”! Ìí%”$ Ìí(”% Ìí)”* Ìí.”+ Ìí/”, Ìí0”- Ìí1”. Ìí2”/ Ìí3”0 Ìí4”1 Ìí5”2 Ìí6”3 Ìí7”4 Ìí8˜” Ìî” Ìî” Ìî” Ìî”$ Ìî ”% Ìî!”+ Ìî'”- Ìî)” Ìï” Ìï”% Ìï”& Ìï ”) Ìï#”* Ìï$”+ Ìï%”4 Ìï.”5 Ìï/”6 Ìï0”8 Ìï2”9 Ìï3”: Ìï4”; Ìï5‘”	 Ìğ”” Ìñ” Ìñ” Ìñ” Ìñ’” Ìò” Ìò’” Ìô
+” Ìô˜” Ìõ” Ìõ
+” Ìõ” Ìõ” Ìõ” Ìõ” Ìõ ” Ìõ!Ü ” Ìö” Ìö
+” Ìö” Ìö” Ìö” Ìö” Ìö” Ìö#”! Ìö%”$ Ìö(”% Ìö)”& Ìö*”' Ìö+”/ Ìö3”1 Ìö5”2 Ìö6œ” Ì÷” Ì÷
+” Ì÷” Ì÷” Ì÷” Ì÷” Ì÷!” Ì÷#”  Ì÷$”( Ì÷,”* Ì÷.”+ Ì÷/Ü ” Ìø” Ìø
+” Ìø” Ìø” Ìø” Ìø” Ìø"”  Ìø$”% Ìø)”& Ìø*”' Ìø+”( Ìø,”) Ìø-”* Ìø.”+ Ìø/”, Ìø0”- Ìø1”0 Ìø4”1 Ìø5”7 Ìø;”9 Ìø=”: Ìø>Ü ” Ìù” Ìù” Ìù” Ìù” Ìù” Ìù” Ìù” Ìù”" Ìù”% Ìù!”& Ìù"”) Ìù%”. Ìù*”/ Ìù+”0 Ìù,”1 Ìù-”2 Ìù.”5 Ìù1”6 Ìù2”7 Ìù3”8 Ìù4”Ì@ Ìù<”ÌA Ìù=”ÌG ÌùÌC”ÌH ÌùÌD”ÌK ÌùÌG”ÌN ÌùÌJ”ÌO ÌùÌK”ÌP ÌùÌL”ÌQ ÌùÌM”ÌR ÌùÌN’” Ìú” Ìú’” Ìü
+” Ìü™” Ìı” Ìı
+” Ìı” Ìı”$ Ìı(”% Ìı)”; Ìı?”= ÌıÌA”> ÌıÌB›” Ìş” Ìş” Ìş” Ìş”) Ìş%”* Ìş&”1 Ìş-”3 Ìş/”5 Ìş1”6 Ìş2”8 Ìş4” Ìÿ” Ìÿ” Ìÿ” Ìÿ” Ìÿ” Ìÿ”* Ìÿ$”+ Ìÿ%”3 Ìÿ-”5 Ìÿ/”8 Ìÿ2”< Ìÿ6”= Ìÿ7‘”	 Í ”” Í” Í” Í” Í’” Í” Í—” Í” Í” Í” Í%” Í'”  Í9”% Í>’” Í” Í–” Í” Í” Í.” Í.
+” Í.” Í.” Í” Í” Í/” Í/” Í/” Í/” Í/” Í/”  Í/”" Í/”( Í/”* Í/”, Í/!”. Í/#—” Í” Í” Í0” Í0” Í0” Í0” Í0” Í1” Í1” Í1” Í1” Í1”! Í1”$ Í1”& Í1”* Í1 ”+ Í1!”0 Í1&”2 Í1(”3 Í1)”4 Í1*’” Í2” Í2–” Í” Í” Í” Í” Í”" Í–” Í” Í” Í	” Í” Í” Í–” Í” Í” Í		” Í	” Í	” Í	” Í” Í” Í
+	” Í
+” Í
+” Í
+” Í
+”! Í
+”# Í
+”% Í
+”* Í
+!”, Í
+#”. Í
+%”0 Í
+'˜” Í” Í” Í	” Í” Í”  Í”! Í”, Í#’” Í” Í˜” Í” Í” Í” Í” Í”- Í!”. Í"”3 Í'–” Í” Í” Í” Í”  Í”! Í–” Í” Í” Í” Í” Í”" Í–” Í” Í” Í” Í” Í” Íš” Í” Í” Í” Í” Í” Í”  Í”" Í”# Í”% Í’” Í” Í–” Í” Í” Í” Í” Í”% Í–” Í” Í” Í” Í” Í” Í’” Í” Í’” Í” Í”” Í” Í
+” Í” Í’” Í”; Í+’” Í” Í’” Í”; Í+–” Í” Í” Í"	”" Í"”# Í"”% Í"’” Í”; Í+” Í” Í” Í#	”# Í#”$ Í#”& Í#”* Í#”, Í#”. Í#”0 Í#”5 Í#"”7 Í#$”9 Í#&”; Í#(’” Í”; Í+–” Í” Í” Í$	”( Í$”) Í$”* Í$’” Í”; Í+Ü ” Í” Í” Í%	”" Í%”# Í%”% Í%”* Í%”, Í%”/ Í%”1 Í%”6 Í%#”8 Í%%”< Í%)”= Í%*”ÌH Í%5”ÌJ Í%7’” Í”; Í+š” Í” Í” Í&	”" Í&”# Í&”% Í&”* Í&”, Í&”. Í&”0 Í&’” Í”; Í+˜” Í” Í” Í'	”* Í'”+ Í'”4 Í'!”5 Í'"”; Í'(’” Í”; Í+˜” Í” Í” Í(	”& Í(”' Í(”4 Í(!”5 Í("”; Í((’” Í”; Í+—” Í” Í” Í)”# Í)”$ Í)”' Í)”) Í)–” Í*”  Í*”! Í*”' Í*”) Í*”* Í*’” Í+
+” Í+’” Í
+” Í–” Í
+” Í” Í”# Í”$ Í”& Í–” Í
+” Í” Í”$ Í”% Í”' Í˜” Í
+” Í” Í”' Í”( Í”0 Í”1 Í ”8 Í'˜” Í
+” Í” Í”' Í”( Í”, Í”- Í”8 Í'”” Í
+” Í”$ Í”) Í–” Í
+” Í” Í”% Í”& Í”( Í˜” Í
+” Í” Í”& Í”' Í”+ Í”, Í”7 Í'š” Í
+” Í” Í ”# Í ”$ Í ”& Í ”* Í ”, Í ”- Í ”/ Í ’” Í
+” Í’” Í”7 Í+’” Í” Í‘” Í,‘” Í,’” Í” Í‘” Í3”” Í5
+”	 Í5”
+ Í5” Í5’” Í6” Í6” Í7” Í7” Í7” Í7”! Í7#”2 Í74”3 Í75”> Í7Ì@”Ì@ Í7ÌB”ÌA Í7ÌC”ÌP Í7ÌR”ÌR Í7ÌT”ÌS Í7ÌUš” Í8” Í8” Í8” Í8” Í8”# Í8”$ Í8”0 Í8*”2 Í8,”3 Í8-Ü ” Í9” Í9” Í9” Í9 ”  Í9&”! Í9'”+ Í91”, Í92”2 Í98”3 Í99”8 Í9>”9 Í9?”< Í9ÌB”= Í9ÌC”> Í9ÌD”? Í9ÌE”Ì@ Í9ÌF”ÌD Í9ÌJ”ÌJ Í9ÌP”ÌK Í9ÌQ”ÌL Í9ÌRÜ ” Í:” Í:” Í:” Í:"”  Í:'”! Í:(”' Í:.”( Í:/”- Í:4”. Í:5”3 Í::”4 Í:;”> Í:ÌE”Ì@ Í:ÌG”ÌE Í:ÌL”ÌF Í:ÌM”ÌP Í:ÌW”ÌS Í:ÌZ”ÌX Í:Ì_”ÌY Í:Ì`”Ìc Í:Ìj”Ìd Í:Ìk”Ìe Í:Ìl›” Í;” Í;” Í;” Í;(”  Í;-”! Í;.”2 Í;?”3 Í;Ì@”9 Í;ÌF”: Í;ÌG”; Í;ÌH›” Í<” Í<
+” Í<” Í<” Í<” Í<”$ Í<”% Í<”3 Í<-”5 Í</”6 Í<0—” Í=” Í=
+” Í=” Í=”  Í=”$ Í=”% Í=‘”	 Í>”” Í>” Í>” Í>” Í>˜” Í?” Í?” Í?” Í?” Í?”$ Í?”% Í?”& Í? ‘”	 Í@’” ÍA” ÍA’” ÍD” ÍD
+’” ÍE” ÍE
+–” ÍE” ÍE
+” Íg” Íg
+” Íg” Íg–” ÍE” ÍE
+” Íh” Íh” Íh” Íh–” ÍE” ÍE
+” Íi”" Íi”# Íi”, Íi–” ÍE” ÍE
+” Íj” Íj”  Íj”" Íj’” ÍF” ÍF	–” ÍF” ÍF	” ÍS” ÍS” ÍS” ÍSš” ÍF” ÍF	” ÍT” ÍT” ÍT” ÍT” ÍT”! ÍT”# ÍT”% ÍT”” ÍG” ÍG” ÍG” ÍG–” ÍG” ÍG” ÍH” ÍH” ÍH” ÍH˜” ÍG” ÍG” ÍI” ÍI” ÍI”& ÍI ”' ÍI!”+ ÍI%–” ÍG” ÍG” ÍJ” ÍJ” ÍJ”$ ÍJ’” ÍG” ÍG’” ÍK” ÍK’” ÍK” ÍK”” ÍL” ÍL” ÍL” ÍL–” ÍL” ÍL” ÍM” ÍM” ÍM” ÍM–” ÍL” ÍL” ÍN” ÍN” ÍN”$ ÍN—” ÍL” ÍL” ÍO” ÍO” ÍO” ÍO” ÍO—” ÍP” ÍP” ÍP”! ÍP”$ ÍP ”) ÍP%”* ÍP&’” ÍQ
+” ÍQ’” ÍL” ÍL’” ÍF” ÍF	˜” ÍU” ÍU
+” ÍU” ÍU” ÍU” ÍU”" ÍU”$ ÍU–” ÍV” ÍV”% ÍV”) ÍV”* ÍV”. ÍV–” ÍV” ÍV” ÍW”# ÍW”$ ÍW”' ÍW–” ÍV” ÍV” ÍX”$ ÍX”% ÍX”( ÍX˜” ÍV” ÍV” ÍY”' ÍY”( ÍY”0 ÍY”1 ÍY”8 ÍY%–” ÍV” ÍV” ÍZ”- ÍZ”. ÍZ”7 ÍZ$–” ÍV” ÍV” Í[”% Í[”& Í[”' Í[‘” Í\‘” Í\”” Í]” Í]”# Í]”) Í]–” Í]” Í]” Í^	” Í^” Í^” Í^–” Í]” Í]” Í_	” Í_” Í_” Í_–” Í]” Í]” Í`	”" Í`”# Í`”, Í`"–” Í]” Í]” Ía	” Ía” Ía”& Íaš” Í]” Í]” Íb	” Íb” Íb” Íb” Íb”! Íb”# Íb”% Íb—” Í]” Í]” Íc	” Íc” Íc” Íc”  Íc–” Íd
+” Íd” Íd” Íd” Íd” Íd’” Íe” Íe	’” Í]” Í]’” ÍE” ÍE
+‘” Ík”” Ín” Ín” Ín” Ín#’” Ío” Ío
+–” Ío” Ío
+” Íw” Íw
+” Íw” Íw” Ío” Ío
+” Íx” Íx” Íx” Íx” Íx”! Íx”# Íx”% Íx”+ Íx”- Íx”/ Íx!”1 Íx#—” Ío” Ío
+” Íy” Íy” Íy” Íy”  Íy” Íz” Íz” Íz” Íz” Íz”! Íz”$ Íz”& Íz”* Íz ”+ Íz!”0 Íz&”2 Íz(”3 Íz)”4 Íz*’” Í{” Í{–” Íp” Íp” Íp” Íp” Íp”" Íp–” Íp” Íp” Íq	” Íq” Íq” Íq˜” Íp” Íp” Ír	” Ír” Ír”  Ír”! Ír”, Ír#–” Ís” Ís
+” Ís” Ís” Ís”" Ís–” Ís” Ís
+” Ít	” Ít” Ít” Ítš” Ís” Ís
+” Íu	” Íu” Íu” Íu” Íu” Íu”$ Íu”& Íu’” Ís” Ís
+’” Ío” Ío
+‘” Í|‘” Í~’” Í” Í	–” Í” Í	” Ío” Ío
+” Ío” Ío–” Í” Í	” Íp” Íp” Íp” Íp’” Í€” Í€–” Í€” Í€” Í\” Í\
+” Í\” Í\–” Í€” Í€” Í]” Í]” Í]”  Í]–” Í€” Í€” Í^”" Í^”# Í^”, Í^’” Í”0 Í*’” Í‚” Í‚’” Í”0 Í*–” Í‚” Í‚” Í” Í” Í” Í’” Í”0 Í*–” Í‚” Í‚” Í”" Í”# Í”, Í ’” Í”0 Í*–” Í‚” Í‚” Í” Í” Í” Í’” Í”0 Í*Ü ” Í‚” Í‚” Í‘”! Í‘”" Í‘”# Í‘”/ Í‘#”0 Í‘$”6 Í‘*”7 Í‘+”9 Í‘-”: Í‘.”ÌF Í‘:”ÌG Í‘;”ÌJ Í‘>”ÌK Í‘?’” Íƒ” Íƒ˜” Íƒ” Íƒ” Í‰	” Í‰” Í‰”- Í‰#”. Í‰$”3 Í‰)Ü ” Íƒ” Íƒ” ÍŠ	” ÍŠ” ÍŠ” ÍŠ”! ÍŠ”# ÍŠ”% ÍŠ”' ÍŠ”* ÍŠ ”, ÍŠ"”0 ÍŠ&”1 ÍŠ'”Ì@ ÍŠ6”ÌB ÍŠ8”ÌH ÍŠ>”ÌJ ÍŠÌ@”ÌL ÍŠÌB”ÌN ÍŠÌD” Íƒ” Íƒ” Í‹	” Í‹” Í‹” Í‹” Í‹”! Í‹”" Í‹”$ Í‹”% Í‹”' Í‹”- Í‹#”/ Í‹%š” Íƒ” Íƒ” ÍŒ	” ÍŒ” ÍŒ” ÍŒ”  ÍŒ”" ÍŒ”) ÍŒ”+ ÍŒ!˜” Í„
+” Í„” Í„” Í„” Í„”% Í„”( Í„”/ Í„&–” Í„
+” Í„” Í…” Í…” Í…” Í…˜” Í„
+” Í„” Í†” Í†” Í†” Í†”  Í†”+ Í†'˜” Í„
+” Í„” Í‡” Í‡” Í‡”& Í‡"”' Í‡#”- Í‡)’” Í„
+” Í„’” Íƒ” Íƒ’” Í”, Í*’” Í‚” Í‚’” Í“” Í“–” Í”” Í”
+” Í”” Í”” Í”” Í”’” Í•” Í•–” Í•” Í•” Í£	”! Í£”" Í£”( Í£Ü ” Í•” Í•” Í¤	”# Í¤”$ Í¤”& Í¤”* Í¤”, Í¤”. Í¤”0 Í¤”5 Í¤"”7 Í¤$”9 Í¤&”; Í¤(”> Í¤+”Ì@ Í¤-”ÌA Í¤.”ÌC Í¤0”ÌI Í¤6”ÌK Í¤8”ÌL Í¤9”ÌN Í¤;–” Í•” Í•” Í¥	”+ Í¥”, Í¥”5 Í¥"”” Í–
+” Í–”$ Í–”> Í–)–” Í–
+” Í–” Í—”% Í—”& Í—”( Í—˜” Í–
+” Í–” Í˜”& Í˜”' Í˜”+ Í˜”, Í˜”7 Í˜'–” Í–
+” Í–” Í™”) Í™”* Í™”+ Í™’” Í–
+” Í–”” Íš
+” Íš”/ Íš”4 Íš–” Íš
+” Íš” Í›”% Í›”& Í›”( Í›–” Íš
+” Íš” Íœ”' Íœ”( Íœ”* Íœ–” Íš
+” Íš” Í”. Í”/ Í”8 Í&–” Íš
+” Íš” Í”( Í”) Í”2 Í —” Íš
+” Íš” ÍŸ”& ÍŸ”' ÍŸ”* ÍŸ”, ÍŸœ” Í ”" Í ”# Í ”- Í ”. Í  ”0 Í "”3 Í %”5 Í '”ÌB Í 4”ÌD Í 6”ÌE Í 7”ÌF Í 8’” Í¡” Í¡’” Íš
+” Íš’” Í•” Í•‘” Í¦‘” Í¦š” Í¨” Í¨” Í¨” Í¨”' Í¨”) Í¨”- Í¨ ”. Í¨!”8 Í¨+”: Í¨-–” Í¨” Í¨” ÍV” ÍV” ÍV”  ÍV–” Í¨” Í¨” ÍW”  ÍW”! ÍW”" ÍW—” Í¨” Í¨” ÍX”  ÍX”! ÍX”$ ÍX”& ÍX–” ÍY” ÍY” ÍY” ÍY” ÍY”  ÍY’” ÍZ” ÍZ’” Í©” Í©–” Í©” Í©” ÍQ	” ÍQ” ÍQ” ÍQ–” Í©” Í©” ÍR	” ÍR”  ÍR”! ÍR˜” Í©” Í©” ÍS	” ÍS” ÍS”% ÍS”& ÍS”) ÍS” Í©” Í©” ÍT	” ÍT” ÍT”( ÍT”) ÍT”/ ÍT%”1 ÍT'”3 ÍT)”Ì@ ÍT6”ÌB ÍT8”ÌF ÍT<”ÌH ÍT>’” Íª
+” Íª–” Íª
+” Íª” ÍN” ÍN” ÍN” ÍN˜” Íª
+” Íª” ÍO” ÍO” ÍO”- ÍO%”. ÍO&”4 ÍO,’” Í«”/ Í«/’” Í¬” Í¬’” Í«”/ Í«/–” Í¬” Í¬” Íô” Íô” Íô” Íô’” Í«”/ Í«/–” Í¬” Í¬” Íõ”" Íõ”# Íõ”, Íõ&’” Í«”/ Í«/–” Í¬” Í¬” Íö” Íö”  Íö”! Íö’” Í«”/ Í«/” Í¬” Í¬” Í÷” Í÷” Í÷” Í÷” Í÷”! Í÷”# Í÷”% Í÷”+ Í÷%”- Í÷'”. Í÷(”0 Í÷*’” Í«”/ Í«/—” Í¬” Í¬” Íø” Íø” Íø” Íø”  Íøœ” Íù” Íù” Íù” Íù” Íù”! Íù”$ Íù"”& Íù$”8 Íù6”: Íù8”; Íù9”< Íù:’” Íú” Íú’” Í­” Í­–” Í­” Í­” ÍÂ” ÍÂ” ÍÂ” ÍÂ” Í­” Í­” ÍÃ” ÍÃ” ÍÃ” ÍÃ” ÍÃ” ÍÃ”! ÍÃ ”# ÍÃ"”) ÍÃ(”+ ÍÃ*”- ÍÃ,”/ ÍÃ.’” Í®” Í®–” Í®” Í®” Í¯” Í¯” Í¯” Í¯–” Í®” Í®” Í°” Í°” Í°” Í°” Í®” Í®” Í±” Í±” Í±” Í±” Í± ”! Í±"”# Í±$”% Í±&”* Í±+”, Í±-”. Í±/”0 Í±1˜” Í®” Í®” Í²” Í²” Í²”  Í²!”! Í²"”, Í²-’” Í³” Í³˜” Í³” Í³” Í¿” Í¿” Í¿”- Í¿+”. Í¿,”3 Í¿1–” Í³” Í³” ÍÀ” ÍÀ”  ÍÀ”! ÍÀœ” Í´” Í´” Í´” Í´” Í´”$ Í´#”% Í´$”& Í´%”' Í´&”2 Í´1”3 Í´2”4 Í´3Ü ” Íµ” Íµ” Íµ” Íµ”" Íµ&”# Íµ'”) Íµ-”, Íµ0”- Íµ1”. Íµ2”/ Íµ3”0 Íµ4”7 Íµ;”: Íµ>”> ÍµÌB”? ÍµÌC”ÌK ÍµÌO”ÌL ÍµÌP”ÌR ÍµÌV”ÌS ÍµÌW”Ì[ ÍµÌ_”Ì] ÍµÌa”Ì` ÍµÌd”Ìf ÍµÌj”Ìg ÍµÌk”Ìh ÍµÌlŸ” Í¶” Í¶” Í¶” Í¶”% Í¶'”& Í¶(”' Í¶)”( Í¶*”0 Í¶2”1 Í¶3”2 Í¶4”3 Í¶5”ÌA Í¶ÌC”ÌB Í¶ÌD”ÌC Í¶ÌE–” Í´” Í´” Í·” Í·” Í·” Í· –” Í´” Í´” Í¸” Í¸” Í¸”$ Í¸(˜” Í´” Í´” Í¹” Í¹” Í¹ ”& Í¹*”' Í¹+”- Í¹1’” Í´” Í´” Íº” Íº” Íº” Íº” Íº”* Íº)”, Íº+”/ Íº.”2 Íº1”5 Íº4”9 Íº8”: Íº9”ÌF ÍºÌE”ÌH ÍºÌG–” Íº” Íº” Í»” Í»” Í»” Í» –” Íº” Íº” Í¼” Í¼” Í¼”$ Í¼(š” Íº” Íº” Í½” Í½” Í½” Í½” Í½!” Í½#”  Í½$”" Í½&’” Íº” Íº’” Í³” Í³’” Í­” Í­’” ÍÅ” ÍÅ’” ÍÆ” ÍÆ’”3 ÍÆÌB”8 ÍÆÌO’” ÍÇ” ÍÇ–” ÍÇ” ÍÇ” Íí” Íí” Íí”$ Íí” ÍÇ” ÍÇ” Íî” Íî”  Íî”" Íî”% Íî”' Íî ”( Íî!”* Íî#”0 Íî)”2 Íî+”3 Íî,”5 Íî.Ü ” ÍÇ” ÍÇ” Íï”' Íï ”( Íï!”+ Íï$”. Íï'”2 Íï+”5 Íï.”ÌG ÍïÌ@”ÌH ÍïÌA”ÌM ÍïÌF”ÌP ÍïÌI”Ìb ÍïÌ[”Ìc ÍïÌ\”Ìi ÍïÌb”Ìj ÍïÌc–” ÍÇ” ÍÇ” Íğ”$ Íğ”% Íğ”& ÍğÜ ” ÍÇ” ÍÇ” Íñ” Íñ” Íñ”! Íñ”% Íñ”' Íñ ”) Íñ"”+ Íñ$”0 Íñ)”2 Íñ+”4 Íñ-”6 Íñ/”< Íñ5”> Íñ7”? Íñ8”ÌA Íñ:’” ÍÈ” ÍÈ–” ÍÈ” ÍÈ” ÍÉ” ÍÉ” ÍÉ” ÍÉ–” ÍÈ” ÍÈ” ÍÊ” ÍÊ” ÍÊ”! ÍÊ–” ÍÈ” ÍÈ” ÍË”$ ÍË!”% ÍË"”& ÍË#” ÍÈ” ÍÈ” ÍÌ”' ÍÌ$”( ÍÌ%”: ÍÌ7”; ÍÌ8”Ì@ ÍÌ=”ÌC ÍÌÌ@”ÌU ÍÌÌR”ÌV ÍÌÌS”Ì\ ÍÌÌY”Ì] ÍÌÌZ” ÍÈ” ÍÈ” ÍÍ” ÍÍ” ÍÍ”! ÍÍ”% ÍÍ"”' ÍÍ$”) ÍÍ&”+ ÍÍ(”0 ÍÍ-”2 ÍÍ/”4 ÍÍ1”6 ÍÍ3’” ÍÈ” ÍÈ’” ÍÎ” ÍÎ˜” ÍÎ” ÍÎ” Íİ”% Íİ”& Íİ”5 Íİ-”6 Íİ.”; Íİ3–” ÍÎ” ÍÎ” ÍŞ”' ÍŞ”( ÍŞ ”) ÍŞ!–” ÍÏ” ÍÏ”  ÍÏ”& ÍÏ”' ÍÏ ”* ÍÏ#–” ÍÏ” ÍÏ” ÍĞ”! ÍĞ”" ÍĞ ”$ ÍĞ"˜” ÍÏ” ÍÏ” ÍÑ”# ÍÑ!”$ ÍÑ"”. ÍÑ,”/ ÍÑ-”5 ÍÑ3” ÍÏ” ÍÏ” ÍÒ”" ÍÒ ”# ÍÒ!”5 ÍÒ3”6 ÍÒ4”; ÍÒ9”> ÍÒ<”ÌP ÍÒÌN”ÌQ ÍÒÌO”ÌW ÍÒÌU”ÌX ÍÒÌV–” ÍÏ” ÍÏ” ÍÓ”! ÍÓ”" ÍÓ ”# ÍÓ!œ” ÍÏ” ÍÏ” ÍÔ”% ÍÔ#”& ÍÔ$”( ÍÔ&”0 ÍÔ.”2 ÍÔ0”> ÍÔ<”? ÍÔ=”ÌG ÍÔÌE”ÌI ÍÔÌG’” ÍÏ” ÍÏÜ ” ÍÕ” ÍÕ”  ÍÕ”& ÍÕ”' ÍÕ ”, ÍÕ%”- ÍÕ&”3 ÍÕ,”6 ÍÕ/”7 ÍÕ0”8 ÍÕ1”9 ÍÕ2”: ÍÕ3”Ì@ ÍÕ9”ÌA ÍÕ:”ÌF ÍÕ?”ÌG ÍÕÌ@”ÌH ÍÕÌA”ÌI ÍÕÌB”ÌO ÍÕÌH–” ÍÕ” ÍÕ” ÍÖ”! ÍÖ”" ÍÖ ”$ ÍÖ"˜” ÍÕ” ÍÕ” Í×”# Í×!”$ Í×"”. Í×,”/ Í×-”5 Í×3” ÍÕ” ÍÕ” ÍØ”" ÍØ ”# ÍØ!”5 ÍØ3”6 ÍØ4”; ÍØ9”> ÍØ<”ÌP ÍØÌN”ÌQ ÍØÌO”ÌW ÍØÌU”ÌX ÍØÌV–” ÍÕ” ÍÕ” ÍÙ”! ÍÙ”" ÍÙ ”# ÍÙ!œ” ÍÕ” ÍÕ” ÍÚ”% ÍÚ#”& ÍÚ$”( ÍÚ&”0 ÍÚ.”2 ÍÚ0”> ÍÚ<”? ÍÚ=”ÌG ÍÚÌE”ÌI ÍÚÌGš” ÍÕ” ÍÕ” ÍÛ” ÍÛ”  ÍÛ”" ÍÛ ”% ÍÛ#”' ÍÛ%”( ÍÛ&”* ÍÛ(’” ÍÕ” ÍÕ’” ÍÎ” ÍÎ’” Íß” Íß˜” Íß” Íß” Íê”% Íê”& Íê”5 Íê-”6 Íê.”9 Íê1š” Íß” Íß” Íë”! Íë”" Íë”$ Íë”) Íë!”+ Íë#”- Íë%”/ Íë'” Íà” Íà”  Íà”$ Íà”% Íà”1 Íà*”2 Íà+”8 Íà1”9 Íà2”= Íà6”? Íà8”ÌD Íà=”ÌE Íà>–” Íà” Íà” Íá”! Íá”" Íá ”$ Íá"˜” Íà” Íà” Íâ”# Íâ!”$ Íâ"”. Íâ,”/ Íâ-”5 Íâ3” Íà” Íà” Íã”" Íã ”# Íã!”5 Íã3”6 Íã4”; Íã9”> Íã<”ÌP ÍãÌN”ÌQ ÍãÌO”ÌW ÍãÌU”ÌX ÍãÌV’” Íà” Íà” Íä” Íä”  Íä”$ Íä”% Íä”1 Íä*”2 Íä+”8 Íä1”9 Íä2”= Íä6”? Íä8”ÌC Íä<”ÌD Íä=–” Íä” Íä” Íå”! Íå”" Íå ”$ Íå"˜” Íä” Íä” Íæ”# Íæ!”$ Íæ"”. Íæ,”/ Íæ-”5 Íæ3” Íä” Íä” Íç”" Íç ”# Íç!”5 Íç3”6 Íç4”; Íç9”> Íç<”ÌP ÍçÌN”ÌQ ÍçÌO”ÌW ÍçÌU”ÌX ÍçÌVš” Íä” Íä” Íè” Íè”  Íè”" Íè ”% Íè#”' Íè%”( Íè&”* Íè(’” Íä” Íä’” Íß” Íß’” ÍÇ” ÍÇÜ ”/ ÍÆ”3 ÍÆ”4 ÍÆ”Ì@ ÍÆ'”ÌZ Íò”Ì[ Íò”Ìa Íò(”Ìc Íò*”Ìh Íò7”Ìj Íò9”Ìl Íò;”Ìm Íò<”Ìs ÍòÌB”Ìt ÍòÌC”Ìw ÍòÌF”Ìz ÍòÌI”Ì} ÍòÌL”Ì€ ÍòÌO”Ì… ÍòÌT”Ì† ÍòÌU”Ì ÍòÌ]”Ì ÍòÌ_’” ÍÅ” ÍÅ’” ÍÆ” ÍÆ’” Í«”+ Í«/’” Í¬” Í¬’” Íü” Íü’” Íı” Íı’” Íü” Íü–” Íı” Íı” Í'” Í'” Í'” Í'’” Íü” Íü–” Íı” Íı” Í(” Í(” Í(” Í(’” Íş” Íş’” Íÿ” Íÿ–” Íÿ” Íÿ” Í”' Í ”( Í!”1 Í*–” Íÿ” Íÿ” Í”$ Í”% Í”& Í” Íÿ” Íÿ” Í” Í” Í”! Í”$ Í”& Í”' Í ”) Í"”/ Í(”1 Í*”2 Í+”4 Í-Ü !” Í ” Í ” Í ”! Í #”- Í $”1 Í (”ÌA Í 8”ÌB Í 9”ÌH Í ?”ÌJ Í”ÌN Í”ÌO Í”ÌY Í#”Ì^ Í(”Ìa Í+”Ìb Í,”Ìc Í-”Ìd Í.”Ìg Í1”Ìh Í2”Ìi Í3”Ìj Í4”Ìo Í9”Ìr Í<”Ìv ÍÌ@”Ìw ÍÌA”Ì ÍÌK”Ì„ ÍÌN”ÌŠ ÍÌT”Ìò Í<”Í ÍÌO”Í ÍÌP”Í ÍÌQ’” Íÿ” Íÿ’” Íş” Íş’” Íş” Íş’” Í” Í’” Í	” Í	–” Í	” Í	” Í”' Í ”( Í!”1 Í*–” Í	” Í	” Í”$ Í”% Í”& Í” Í	” Í	” Í” Í” Í”! Í”$ Í”& Í”' Í ”) Í"”/ Í(”1 Í*”2 Í+”4 Í-Ü ” Í
+” Í
+” Í
+”! Í
+#”- Í
+$”1 Í
+(”ÌA Í
+8”ÌB Í
+9”ÌH Í
+?”ÌJ Í”ÌN Í”ÌO Í”ÌV Í ”Ì[ Í%”Ì^ Í(”Ì_ Í)”Ì` Í*”Ìa Í+”Ìd Í.”Ìe Í/”Ìf Í0”Ìg Í1”Ìo Í9”Ìr Í<”Ìv ÍÌ@”Ìw ÍÌA”Ì~ ÍÌH”Ìæ Í2”Ì÷ ÍÌC”Ìø ÍÌD”Ìù ÍÌE’” Í	” Í	’” Í” Í’” Í” Í’” Í” Í’” Í” Í–” Í” Í” Í”' Í ”( Í!”1 Í*–” Í” Í” Í”$ Í”% Í”& Í” Í” Í” Í” Í” Í”! Í”$ Í”& Í”' Í ”) Í"”/ Í(”1 Í*”2 Í+”4 Í-Ü !” Í” Í” Í”! Í#”- Í$”1 Í(”ÌA Í8”ÌB Í9”ÌH Í?”ÌJ Í”ÌN Í”ÌO Í”ÌX Í"”Ì] Í'”Ì` Í*”Ìa Í+”Ìb Í,”Ìc Í-”Ìf Í0”Ìg Í1”Ìh Í2”Ìi Í3”Ìn Í8”Ìq Í;”Ìu Í?”Ìv ÍÌ@”Ì ÍÌI”Ì‚ ÍÌL”Ì† ÍÌP”Ìî Í3”Ìı ÍÌB”Ìş ÍÌC”Ìÿ ÍÌD’” Í” Í’” Í” Í’” Í” Í’” Í” Í’” Í” Í–” Í” Í” Í"”' Í" ”( Í"!”1 Í"*–” Í” Í” Í#”$ Í#”% Í#”& Í#” Í” Í” Í$” Í$” Í$”! Í$”$ Í$”& Í$”' Í$ ”) Í$"”/ Í$(”1 Í$*”2 Í$+”4 Í$-Ü !” Í” Í” Í”! Í#”- Í$”1 Í(”ÌA Í8”ÌB Í9”ÌG Í>”ÌI Í”ÌM Í”ÌN Í”ÌY Í$”Ì^ Í)”Ìa Í,”Ìb Í-”Ìc Í.”Ìd Í/”Ìg Í2”Ìh Í3”Ìi Í4”Ìj Í5”Ìp Í;”Ìs Í>”Ìw ÍÌB”Ìx ÍÌC”Ìƒ ÍÌN”Ìë Í 0”Ìı Í ÌB”Ìş Í ÌC”Í  Í ÌE”Í Í ÌI”Í Í ÌJ’” Í” Í’” Í” Í’” Í” Í’” Íü” Íü’” Íı” Íı’” Í*” Í*’” Í+” Í+’” Í*” Í*–” Í+” Í+” Í4” Í4” Í4” Í4’” Í*” Í*–” Í+” Í+” Í5” Í5” Í5” Í5’” Í*” Í*–” Í+” Í+” Í6”  Í6”! Í6”2 Í6.’” Í*” Í*–” Í+” Í+” Í7” Í7” Í7”' Í7#’” Í*” Í*–” Í+” Í+” Í8” Í8” Í8” Í8’” Í*” Í*–” Í+” Í+” Í9” Í9” Í9” Í9’” Í*” Í*š” Í+” Í+” Í:” Í:” Í:” Í:” Í:”  Í:”" Í:”$ Í: ’” Í,” Í,–” Í-”  Í-”! Í0”0 Í0 ”1 Í0!”: Í0*–” Í-”  Í-”! Í1”- Í1”. Í1”/ Í1—” Í.” Í.” Í.”& Í. ”2 Í.!”6 Í.%”7 Í.&’” Í-”  Í-”/ Í,”3 Í,”4 Í,”ÌB Í,)”Ì\ Í2”Ì] Í2”Ìa Í2)”Ìc Í2+”Ìe Í2-”Ìf Í2.”Ìj Í22”Ìk Í23”Ìp Í28’” Í,” Í,’” Í*” Í*’” Í+” Í+’” Í<” Í<’” Í=” Í=’” Í<” Í<–” Í=” Í=” ÍF” ÍF” ÍF” ÍF’” Í<” Í<Ü ” Í=” Í=” ÍG” ÍG” ÍG” ÍG” ÍG” ÍG”  ÍG”" ÍG”( ÍG%”* ÍG'”+ ÍG(”- ÍG*”1 ÍG.”3 ÍG0”4 ÍG1”6 ÍG3”; ÍG8”= ÍG:”> ÍG;”Ì@ ÍG=’” Í<” Í<—” Í=” Í=” ÍH” ÍH” ÍH” ÍH” ÍH–” ÍI” ÍI” ÍI”  ÍI”" ÍI ”# ÍI!’” ÍJ” ÍJ”” Í>” Í>” Í>” Í>–” Í>” Í>” Í?” Í?” Í?” Í?˜” Í>” Í>” Í@” Í@” Í@” Í@”  Í@ ”+ Í@+’” Í>” Í>’” ÍA” ÍA’” ÍA” ÍA˜” ÍB” ÍB” ÍB” ÍB”  ÍB”$ ÍB”% ÍB ”0 ÍB+–” ÍB” ÍB” ÍC” ÍC” ÍC” ÍC–” ÍB” ÍB” ÍD” ÍD” ÍD”$ ÍD$’” ÍB” ÍB’” Í<” Í<’” Í=” Í=’” ÍL” ÍL–” ÍL” ÍL” ÍL” ÍL” ÍL” ÍL’” ÍL” ÍL’” Íª
+” Íª’” Í©” Í©’” Í¨” Í¨’” Í€” Í€–” Í`” Í`
+” Í`” Í`”! Í`”# Í`š” Ía” Ía”% Ía”' Ía”3 Ía”5 Ía”> Ía'”? Ía(”ÌE Ía.”ÌG Ía0–” Ía” Ía” Ík	”# Ík”$ Ík”* Ík–” Ía” Ía” Íl	”$ Íl”% Íl”+ Íl’” Íb
+” Íb–” Íb
+” Íb” Íc”$ Íc”% Íc”+ Íc–” Íb
+” Íb” Íd”% Íd”& Íd”, Íd–” Íb
+” Íb” Íe”. Íe”/ Íe”9 Íe'—” Íb
+” Íb” Íf”& Íf”' Íf”* Íf”, Íf—” Íg”  Íg”! Íg”- Íg”0 Íg"”5 Íg'”6 Íg(’” Íh” Íh’” Íb
+” Íb•” Íi
+” Íi” Íi”! Íi”. Íi’” Ía” Ía‘” Ím‘” Ím’” Í” Í	‘” ÍqÔrH–§version¤file§sources®sourcesContent¥names¨mappingsÀ‘À‘ÀÜU‘”    ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”  	 ‘”  
+ ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”    ‘”  ! ‘”  " ‘”  # ‘”  $ ‘”  % ‘”  & ‘”  ' ‘”  ( ‘”  ) ‘”  * ‘”  + ‘”  , ‘”  - ‘”  . ‘”  / ‘”  0 ‘”  1 ‘”  2 ‘”  3 ‘”  4 ‘”  5 ‘”  6 ‘”  7 ‘”  8 ‘”  9 ‘”  : ‘”  ; ‘”  < ‘”  = ‘”  > ‘”  ? ‘”  Ì@ ‘”  ÌA ‘”  ÌB ‘”  ÌC ‘”  ÌD ‘”  ÌE ‘”  ÌF ‘”  ÌG ‘”  ÌH ‘”  ÌI ‘”  ÌJ ‘”  ÌK ‘”  ÌL ‘”  ÌM ‘”  ÌN ‘”  ÌO ‘”  ÌP ‘”  ÌQ ‘”  ÌR ‘”  ÌS ‘”  ÌT ‘”  ÌU ‘”  ÌV ‘”  ÌW ‘”  ÌX ‘”  ÌY ‘”  ÌZ ‘”  Ì[ ‘”  Ì\ ‘”  Ì] ‘”  Ì^ ‘”  Ì_ ‘”  Ì` ‘”  Ìa ‘”  Ìb ‘”  Ìc ‘”  Ìd ‘”  Ìe ‘”  Ìf ‘”  Ìg ‘”  Ìh ‘”  Ìi ‘”  Ìj ‘”  Ìk ‘”  Ìl ‘”  Ìm ‘”  Ìn ‘”  Ìo ‘”  Ìp ‘”  Ìq ‘”  Ìr ‘”  Ìs ‘”  Ìt ‘”  Ìu ‘”  Ìv ‘”  Ìw ‘”  Ìx ‘”  Ìy ‘”  Ìz ‘”  Ì{ ‘”  Ì| ‘”  Ì} ‘”  Ì~ ‘”  Ì ‘”  Ì€ ‘”  Ì ‘”  Ì‚ ‘”  Ìƒ ‘”  Ì„ ‘”  Ì… ‘”  Ì† ‘”  Ì‡ ‘”  Ìˆ ‘”  Ì‰ ‘”  ÌŠ ‘”  Ì‹ ‘”  ÌŒ ‘”  Ì ‘”  Ì ‘”  Ì ‘”  Ì ‘”  Ì‘ ‘”  Ì’ ‘”  Ì“ ‘”  Ì” ‘”  Ì• ‘”  Ì– ‘”  Ì— ‘”  Ì˜ ‘”  Ì™ ‘”  Ìš ‘”  Ì› ‘”  Ìœ ‘”  Ì ‘”  Ì ‘”  ÌŸ ‘”  Ì  ‘”  Ì¡ ‘”  Ì¢ ‘”  Ì£ ‘”  Ì¤ ‘”  Ì¥ ‘”  Ì¦ ‘”  Ì§ ‘”  Ì¨ ‘”  Ì© ‘”  Ìª ‘”  Ì« ‘”  Ì¬ ‘”  Ì­ ‘”  Ì® ‘”  Ì¯ ‘”  Ì° ‘”  Ì± ‘”  Ì² ‘”  Ì³ ‘”  Ì´ ‘”  Ìµ ‘”  Ì¶ ‘”  Ì· ‘”  Ì¸ ‘”  Ì¹ ‘”  Ìº ‘”  Ì» ‘”  Ì¼ ‘”  Ì½ ‘”  Ì¾ ‘”  Ì¿ ‘”  ÌÀ ‘”  ÌÁ ‘”  ÌÂ ‘”  ÌÃ ‘”  ÌÄ ‘”  ÌÅ ‘”  ÌÆ ‘”  ÌÇ ‘”  ÌÈ ‘”  ÌÉ ‘”  ÌÊ ‘”  ÌË ‘”  ÌÌ ‘”  ÌÍ ‘”  ÌÎ ‘”  ÌÏ ‘”  ÌĞ ‘”  ÌÑ ‘”  ÌÒ ‘”  ÌÓ ‘”  ÌÔ ‘”  ÌÕ ‘”  ÌÖ ‘”  Ì× ‘”  ÌØ ‘”  ÌÙ ‘”  ÌÚ ‘”  ÌÛ ‘”  ÌÜ ‘”  Ìİ ‘”  ÌŞ ‘”  Ìß ‘”  Ìà ‘”  Ìá ‘”  Ìâ ‘”  Ìã ‘”  Ìä ‘”  Ìå ‘”  Ìæ ‘”  Ìç ‘”  Ìè ‘”  Ìé ‘”  Ìê ‘”  Ìë ‘”  Ìì ‘”  Ìí ‘”  Ìî ‘”  Ìï ‘”  Ìğ ‘”  Ìñ ‘”  Ìò ‘”  Ìó ‘”  Ìô ‘”  Ìõ ‘”  Ìö ‘”  Ì÷ ‘”  Ìø ‘”  Ìù ‘”  Ìú ‘”  Ìû ‘”  Ìü ‘”  Ìı ‘”  Ìş ‘”  Ìÿ ‘”  Í  ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í	 ‘”  Í
+ ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í  ‘”  Í! ‘”  Í" ‘”  Í# ‘”  Í$ ‘”  Í% ‘”  Í& ‘”  Í' ‘”  Í( ‘”  Í) ‘”  Í* ‘”  Í+ ‘”  Í, ‘”  Í- ‘”  Í. ‘”  Í/ ‘”  Í0 ‘”  Í1 ‘”  Í2 ‘”  Í3 ‘”  Í4 ‘”  Í5 ‘”  Í6 ‘”  Í7 ‘”  Í8 ‘”  Í9 ‘”  Í: ‘”  Í; ‘”  Í< ‘”  Í= ‘”  Í> ‘”  Í? ‘”  Í@ ‘”  ÍA ‘”  ÍB ‘”  ÍC ‘”  ÍD ‘”  ÍE ‘”  ÍF ‘”  ÍG ‘”  ÍH ‘”  ÍI ‘”  ÍJ ‘”  ÍK ‘”  ÍL ‘”  ÍM ‘”  ÍN ‘”  ÍO ‘”  ÍP ‘”  ÍQ ‘”  ÍR ‘”  ÍS ‘”  ÍT ‘”  ÍU ‘”  ÍV ‘”  ÍW ‘”  ÍX ‘”  ÍY ‘”  ÍZ ‘”  Í[ ‘”  Í\ ‘”  Í] ‘”  Í^ ‘”  Í_ ‘”  Í` ‘”  Ía ‘”  Íb ‘”  Íc ‘”  Íd ‘”  Íe ‘”  Íf ‘”  Íg ‘”  Íh ‘”  Íi ‘”  Íj ‘”  Ík ‘”  Íl ‘”  Ím ‘”  Ín ‘”  Ío ‘”  Íp ‘”  Íq ‘”  Ír ‘”  Ís ‘”  Ít ‘”  Íu ‘”  Ív ‘”  Íw ‘”  Íx ‘”  Íy ‘”  Íz ‘”  Í{ ‘”  Í| ‘”  Í} ‘”  Í~ ‘”  Í ‘”  Í€ ‘”  Í ‘”  Í‚ ‘”  Íƒ ‘”  Í„ ‘”  Í… ‘”  Í† ‘”  Í‡ ‘”  Íˆ ‘”  Í‰ ‘”  ÍŠ ‘”  Í‹ ‘”  ÍŒ ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í‘ ‘”  Í’ ‘”  Í“ ‘”  Í” ‘”  Í• ‘”  Í– ‘”  Í— ‘”  Í˜ ‘”  Í™ ‘”  Íš ‘”  Í› ‘”  Íœ ‘”  Í ‘”  Í ‘”  ÍŸ ‘”  Í  ‘”  Í¡ ‘”  Í¢ ‘”  Í£ ‘”  Í¤ ‘”  Í¥ ‘”  Í¦ ‘”  Í§ ‘”  Í¨ ‘”  Í© ‘”  Íª ‘”  Í« ‘”  Í¬ ‘”  Í­ ‘”  Í® ‘”  Í¯ ‘”  Í° ‘”  Í± ‘”  Í² ‘”  Í³ ‘”  Í´ ‘”  Íµ ‘”  Í¶ ‘”  Í· ‘”  Í¸ ‘”  Í¹ ‘”  Íº ‘”  Í» ‘”  Í¼ ‘”  Í½ ‘”  Í¾ ‘”  Í¿ ‘”  ÍÀ ‘”  ÍÁ ‘”  ÍÂ ‘”  ÍÃ ‘”  ÍÄ ‘”  ÍÅ ‘”  ÍÆ ‘”  ÍÇ ‘”  ÍÈ ‘”  ÍÉ ‘”  ÍÊ ‘”  ÍË ‘”  ÍÌ ‘”  ÍÍ ‘”  ÍÎ ‘”  ÍÏ ‘”  ÍĞ ‘”  ÍÑ ‘”  ÍÒ ‘”  ÍÓ ‘”  ÍÔ ‘”  ÍÕ ‘”  ÍÖ ‘”  Í× ‘”  ÍØ ‘”  ÍÙ ‘”  ÍÚ ‘”  ÍÛ ‘”  ÍÜ ‘”  Íİ ‘”  ÍŞ ‘”  Íß ‘”  Íà ‘”  Íá ‘”  Íâ ‘”  Íã ‘”  Íä ‘”  Íå ‘”  Íæ ‘”  Íç ‘”  Íè ‘”  Íé ‘”  Íê ‘”  Íë ‘”  Íì ‘”  Íí ‘”  Íî ‘”  Íï ‘”  Íğ ‘”  Íñ ‘”  Íò ‘”  Íó ‘”  Íô ‘”  Íõ ‘”  Íö ‘”  Í÷ ‘”  Íø ‘”  Íù ‘”  Íú ‘”  Íû ‘”  Íü ‘”  Íı ‘”  Íş ‘”  Íÿ ‘”  Í  ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í	 ‘”  Í
+ ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í  ‘”  Í! ‘”  Í" ‘”  Í# ‘”  Í$ ‘”  Í% ‘”  Í& ‘”  Í' ‘”  Í( ‘”  Í) ‘”  Í* ‘”  Í+ ‘”  Í, ‘”  Í- ‘”  Í. ‘”  Í/ ‘”  Í0 ‘”  Í1 ‘”  Í2 ‘”  Í3 ‘”  Í4 ‘”  Í5 ‘”  Í6 ‘”  Í7 ‘”  Í8 ‘”  Í9 ‘”  Í: ‘”  Í; ‘”  Í< ‘”  Í= ‘”  Í> ‘”  Í? ‘”  Í@ ‘”  ÍA ‘”  ÍB ‘”  ÍC ‘”  ÍD ‘”  ÍE ‘”  ÍF ‘”  ÍG ‘”  ÍH ‘”  ÍI ‘”  ÍJ ‘”  ÍK ‘”  ÍL ‘”  ÍM ‘”  ÍN ‘”  ÍO ‘”  ÍP ‘”  ÍQ ‘”  ÍR ‘”  ÍS ‘”  ÍT ‘”  ÍU ‘”  ÍV ‘”  ÍW ‘”  ÍX ‘”  ÍY ‘”  ÍZ ‘”  Í[ ‘”  Í\ ‘”  Í] ‘”  Í^ ‘”  Í_ ‘”  Í` ‘”  Ía ‘”  Íb ‘”  Íc ‘”  Íd ‘”  Íe ‘”  Íf ‘”  Íg ‘”  Íh ‘”  Íi ‘”  Íj ‘”  Ík ‘”  Íl ‘”  Ím ‘”  Ín ‘”  Ío ‘”  Íp ‘”  Íq ‘”  Ír ‘”  Ís ‘”  Ít ‘”  Íu ‘”  Ív ‘”  Íw ‘”  Íx ‘”  Íy ‘”  Íz ‘”  Í{ ‘”  Í| ‘”  Í} ‘”  Í~ ‘”  Í ‘”  Í€ ‘”  Í ‘”  Í‚ ‘”  Íƒ ‘”  Í„ ‘”  Í… ‘”  Í† ‘”  Í‡ ‘”  Íˆ ‘”  Í‰ ‘”  ÍŠ ‘”  Í‹ ‘”  ÍŒ ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í‘ ‘”  Í’ ‘”  Í“ ‘”  Í” ‘”  Í• ‘”  Í– ‘”  Í— ‘”  Í˜ ‘”  Í™ ‘”  Íš ‘”  Í› ‘”  Íœ ‘”  Í ‘”  Í ‘”  ÍŸ ‘”  Í  ‘”  Í¡ ‘”  Í¢ ‘”  Í£ ‘”  Í¤ ‘”  Í¥ ‘”  Í¦ ‘”  Í§ ‘”  Í¨ ‘”  Í© ‘”  Íª ‘”  Í« ‘”  Í¬ ‘”  Í­ ‘”  Í® ‘”  Í¯ ‘”  Í° ‘”  Í± ‘”  Í² ‘”  Í³ ‘”  Í´ ‘”  Íµ ‘”  Í¶ ‘”  Í· ‘”  Í¸ ‘”  Í¹ ‘”  Íº ‘”  Í» ‘”  Í¼ ‘”  Í½ ‘”  Í¾ ‘”  Í¿ ‘”  ÍÀ ‘”  ÍÁ ‘”  ÍÂ ‘”  ÍÃ ‘”  ÍÄ ‘”  ÍÅ ‘”  ÍÆ ‘”  ÍÇ ‘”  ÍÈ ‘”  ÍÉ ‘”  ÍÊ ‘”  ÍË ‘”  ÍÌ ‘”  ÍÍ ‘”  ÍÎ ‘”  ÍÏ ‘”  ÍĞ ‘”  ÍÑ ‘”  ÍÒ ‘”  ÍÓ ‘”  ÍÔ ‘”  ÍÕ ‘”  ÍÖ ‘”  Í× ‘”  ÍØ ‘”  ÍÙ ‘”  ÍÚ ‘”  ÍÛ ‘”  ÍÜ ‘”  Íİ ‘”  ÍŞ ‘”  Íß ‘”  Íà ‘”  Íá ‘”  Íâ ‘”  Íã ‘”  Íä ‘”  Íå ‘”  Íæ ‘”  Íç ‘”  Íè ‘”  Íé ‘”  Íê ‘”  Íë ‘”  Íì ‘”  Íí ‘”  Íî ‘”  Íï ‘”  Íğ ‘”  Íñ ‘”  Íò ‘”  Íó ‘”  Íô ‘”  Íõ ‘”  Íö ‘”  Í÷ ‘”  Íø ‘”  Íù ‘”  Íú ‘”  Íû ‘”  Íü ‘”  Íı ‘”  Íş ‘”  Íÿ ‘”  Í  ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í	 ‘”  Í
+ ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í  ‘”  Í! ‘”  Í" ‘”  Í# ‘”  Í$ ‘”  Í% ‘”  Í& ‘”  Í' ‘”  Í( ‘”  Í) ‘”  Í* ‘”  Í+ ‘”  Í, ‘”  Í- ‘”  Í. ‘”  Í/ ‘”  Í0 ‘”  Í1 ‘”  Í2 ‘”  Í3 ‘”  Í4 ‘”  Í5 ‘”  Í6 ‘”  Í7 ‘”  Í8 ‘”  Í9 ‘”  Í: ‘”  Í; ‘”  Í< ‘”  Í= ‘”  Í> ‘”  Í? ‘”  Í@ ‘”  ÍA ‘”  ÍB ‘”  ÍC ‘”  ÍD ‘”  ÍE ‘”  ÍF ‘”  ÍG ‘”  ÍH ‘”  ÍI ‘”  ÍJ ‘”  ÍK ‘”  ÍL ‘”  ÍM ‘”  ÍN ‘”  ÍO ‘”  ÍP ‘”  ÍQ ‘”  ÍR ‘”  ÍS ‘”  ÍT ‘”  ÍU ‘”  ÍV ‘”  ÍW ‘”  ÍX ‘”  ÍY ‘”  ÍZ ‘”  Í[ ‘”  Í\ ‘”  Í] ‘”  Í^ ‘”  Í_ ‘”  Í` ‘”  Ía ‘”  Íb ‘”  Íc ‘”  Íd ‘”  Íe ‘”  Íf ‘”  Íg ‘”  Íh ‘”  Íi ‘”  Íj ‘”  Ík ‘”  Íl ‘”  Ím ‘”  Ín ‘”  Ío ‘”  Íp ‘”  Íq ‘”  Ír ‘”  Ís ‘”  Ít ‘”  Íu ‘”  Ív ‘”  Íw ‘”  Íx ‘”  Íy ‘”  Íz ‘”  Í{ ‘”  Í| ‘”  Í} ‘”  Í~ ‘”  Í ‘”  Í€ ‘”  Í ‘”  Í‚ ‘”  Íƒ ‘”  Í„ ‘”  Í… ‘”  Í† ‘”  Í‡ ‘”  Íˆ ‘”  Í‰ ‘”  ÍŠ ‘”  Í‹ ‘”  ÍŒ ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í‘ ‘”  Í’ ‘”  Í“ ‘”  Í” ‘”  Í• ‘”  Í– ‘”  Í— ‘”  Í˜ ‘”  Í™ ‘”  Íš ‘”  Í› ‘”  Íœ ‘”  Í ‘”  Í ‘”  ÍŸ ‘”  Í  ‘”  Í¡ ‘”  Í¢ ‘”  Í£ ‘”  Í¤ ‘”  Í¥ ‘”  Í¦ ‘”  Í§ ‘”  Í¨ ‘”  Í© ‘”  Íª ‘”  Í« ‘”  Í¬ ‘”  Í­ ‘”  Í® ‘”  Í¯ ‘”  Í° ‘”  Í± ‘”  Í² ‘”  Í³ ‘”  Í´ ‘”  Íµ ‘”  Í¶ ‘”  Í· ‘”  Í¸ ‘”  Í¹ ‘”  Íº ‘”  Í» ‘”  Í¼ ‘”  Í½ ‘”  Í¾ ‘”  Í¿ ‘”  ÍÀ ‘”  ÍÁ ‘”  ÍÂ ‘”  ÍÃ ‘”  ÍÄ ‘”  ÍÅ ‘”  ÍÆ ‘”  ÍÇ ‘”  ÍÈ ‘”  ÍÉ ‘”  ÍÊ ‘”  ÍË ‘”  ÍÌ ‘”  ÍÍ ‘”  ÍÎ ‘”  ÍÏ ‘”  ÍĞ ‘”  ÍÑ ‘”  ÍÒ ‘”  ÍÓ ‘”  ÍÔ ‘”  ÍÕ ‘”  ÍÖ ‘”  Í× ‘”  ÍØ ‘”  ÍÙ ‘”  ÍÚ ‘”  ÍÛ ‘”  ÍÜ ‘”  Íİ ‘”  ÍŞ ‘”  Íß ‘”  Íà ‘”  Íá ‘”  Íâ ‘”  Íã ‘”  Íä ‘”  Íå ‘”  Íæ ‘”  Íç ‘”  Íè ‘”  Íé ‘”  Íê ‘”  Íë ‘”  Íì ‘”  Íí ‘”  Íî ‘”  Íï ‘”  Íğ ‘”  Íñ ‘”  Íò ‘”  Íó ‘”  Íô ‘”  Íõ ‘”  Íö ‘”  Í÷ ‘”  Íø ‘”  Íù ‘”  Íú ‘”  Íû ‘”  Íü ‘”  Íı ‘”  Íş ‘”  Íÿ ‘”  Í  ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í	 ‘”  Í
+ ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í  ‘”  Í! ‘”  Í" ‘”  Í# ‘”  Í$ ‘”  Í% ‘”  Í& ‘”  Í' ‘”  Í( ‘”  Í) ‘”  Í* ‘”  Í+ ‘”  Í, ‘”  Í- ‘”  Í. ‘”  Í/ ‘”  Í0 ‘”  Í1 ‘”  Í2 ‘”  Í3 ‘”  Í4 ‘”  Í5 ‘”  Í6 ‘”  Í7 ‘”  Í8 ‘”  Í9 ‘”  Í: ‘”  Í; ‘”  Í< ‘”  Í= ‘”  Í> ‘”  Í? ‘”  Í@ ‘”  ÍA ‘”  ÍB ‘”  ÍC ‘”  ÍD ‘”  ÍE ‘”  ÍF ‘”  ÍG ‘”  ÍH ‘”  ÍI ‘”  ÍJ ‘”  ÍK ‘”  ÍL ‘”  ÍM ‘”  ÍN ‘”  ÍO ‘”  ÍP ‘”  ÍQ ‘”  ÍR ‘”  ÍS ‘”  ÍT ÔrI’§missing¦pluginÃ¦genAbcÂÔ  ÔrJ”²dynamicImportCache¹exportAllDeclarationCache»exportNamedDeclarationCache«importCacheœÔrK•¤type¥start£endªspecifiers¦source±ImportDeclarationÌ€Ì¢‘ÔrL”¤type¥start£end¥local¶ImportDefaultSpecifierÌ‡ÌÔrM”¤type¥start£end¤nameªIdentifierÌ‡Ì¦routerÔrN•¤type¥start£end¥value£raw§LiteralÌ“Ì¡¬@ohos.router®"@ohos.router"K±ImportDeclarationÌ¤Ìç‘ÔrO•¤type¥start£end¨imported¥local¯ImportSpecifierÌ­Ì»MªIdentifierÌ­Ì»®PreferenceUtilMªIdentifierÌ­Ì»®PreferenceUtilN§LiteralÌÃÌæÙ!../common/database/PreferenceUtilÙ#'../common/database/PreferenceUtil'K±ImportDeclarationÌéÍ‘L¶ImportDefaultSpecifierÌğÌõMªIdentifierÌğÌõ¥imageN§LiteralÌûÍ¶@ohos.multimedia.image¸"@ohos.multimedia.image"K±ImportDeclarationÍÍ4‘L¶ImportDefaultSpecifierÍÍ!MªIdentifierÍÍ!¤utilN§LiteralÍ'Í3ª@ohos.util¬"@ohos.util"K±ImportDeclarationÍ6ÍX‘L¶ImportDefaultSpecifierÍ=ÍCMªIdentifierÍ=ÍC¦windowN§LiteralÍIÍW¬@ohos.window®"@ohos.window"K±ImportDeclarationÍZÍš‘O¯ImportSpecifierÍcÍsMªIdentifierÍcÍs°HomeDataProviderMªIdentifierÍcÍs°HomeDataProviderN§LiteralÍ{Í™¼../services/HomeDataProvider¾'../services/HomeDataProvider'K±ImportDeclarationÍœÍâ’O¯ImportSpecifierÍ¥Í±MªIdentifierÍ¥Í±¬EhallServiceMªIdentifierÍ¥Í±¬EhallServiceO¯ImportSpecifierÍ³Í¿MªIdentifierÍ³Í¿¬SemesterUtilMªIdentifierÍ³Í¿¬SemesterUtilN§LiteralÍÇÍá¸../services/EhallServiceº'../services/EhallService'K±ImportDeclarationÍäÍ‘O¯ImportSpecifierÍíÍùMªIdentifierÍíÍù¬ClassServiceMªIdentifierÍíÍù¬ClassServiceN§LiteralÍÍ¸../services/ClassServiceº'../services/ClassService'K±ImportDeclarationÍÍV‘O¯ImportSpecifierÍ'Í9MªIdentifierÍ'Í9²SYSJ_SECTION_TIMESMªIdentifierÍ'Í9²SYSJ_SECTION_TIMESN§LiteralÍAÍU²../services/Models´'../services/Models'K±ImportDeclarationÍXÍ”‘O¯ImportSpecifierÍaÍoMªIdentifierÍaÍo®VersionServiceMªIdentifierÍaÍo®VersionServiceN§LiteralÍwÍ“º../services/VersionService¼'../services/VersionService'K±ImportDeclarationÍ–ÍØ‘O¯ImportSpecifierÍŸÍ°MªIdentifierÍŸÍ°±SchoolCardServiceMªIdentifierÍŸÍ°±SchoolCardServiceN§LiteralÍ¸Í×½../services/SchoolCardService¿'../services/SchoolCardService'K±ImportDeclarationÍÚÍ‘O¯ImportSpecifierÍãÍìMªIdentifierÍãÍì©ToastUtilMªIdentifierÍãÍì©ToastUtilN§LiteralÍôÍ¹../common/utils/ToastUtil»'../common/utils/ToastUtil'

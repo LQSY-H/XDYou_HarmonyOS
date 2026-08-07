@@ -103,6 +103,26 @@
     {
       "name": "Internet",
       "value": "互联网"
+    },
+    {
+      "name": "class_today_2x2_name",
+      "value": "今日课程"
+    },
+    {
+      "name": "class_today_2x2_desc",
+      "value": "显示今日课程安排"
+    },
+    {
+      "name": "class_preview_4x4_name",
+      "value": "课程详情预览"
+    },
+    {
+      "name": "class_preview_4x4_desc",
+      "value": "大尺寸显示最近两天课程"
+    },
+    {
+      "name": "EntryFormAbility_desc",
+      "value": "课程表桌面卡片数据提供者"
     }
   ]
 }

@@ -1,0 +1,589 @@
+Ôr@Ÿªassertions¤code´customTransformCache¬dependencies¢id¤meta±moduleSideEffects¬originalCode±originalSourcemap«resolvedIds®sourcemapChainµsyntheticNamedExportsµtransformDependencies®transformFiles¨cacheAstÔrAÚ9zif (!("finalizeConstruction" in ViewPU.prototype)) {
+    Reflect.set(ViewPU.prototype, "finalizeConstruction", () => { });
+}
+import router from "@ohos.router";
+import { RuisiApiService } from '../services/RuisiApiService';
+import { ToastUtil } from '../common/utils/ToastUtil';
+class RuisiSearch extends ViewPU {
+    constructor(parent, params, __localStorage, elmtId = -1, paramsLambda = undefined, extraInfo) {
+        super(parent, __localStorage, elmtId, extraInfo);
+        if (typeof paramsLambda === "function") {
+            this.paramsGenerator_ = paramsLambda;
+        }
+        this.__keyword = new ObservedPropertySimplePU('', this, "keyword");
+        this.__results = new ObservedPropertyObjectPU([], this, "results");
+        this.__loading = new ObservedPropertySimplePU(false, this, "loading");
+        this.__searched = new ObservedPropertySimplePU(false, this, "searched");
+        this.__errorText = new ObservedPropertySimplePU('', this, "errorText");
+        this.setInitiallyProvidedValue(params);
+        this.finalizeConstruction();
+    }
+    setInitiallyProvidedValue(params) {
+        if (params.keyword !== undefined) {
+            this.keyword = params.keyword;
+        }
+        if (params.results !== undefined) {
+            this.results = params.results;
+        }
+        if (params.loading !== undefined) {
+            this.loading = params.loading;
+        }
+        if (params.searched !== undefined) {
+            this.searched = params.searched;
+        }
+        if (params.errorText !== undefined) {
+            this.errorText = params.errorText;
+        }
+    }
+    updateStateVars(params) {
+    }
+    purgeVariableDependenciesOnElmtId(rmElmtId) {
+        this.__keyword.purgeDependencyOnElmtId(rmElmtId);
+        this.__results.purgeDependencyOnElmtId(rmElmtId);
+        this.__loading.purgeDependencyOnElmtId(rmElmtId);
+        this.__searched.purgeDependencyOnElmtId(rmElmtId);
+        this.__errorText.purgeDependencyOnElmtId(rmElmtId);
+    }
+    aboutToBeDeleted() {
+        this.__keyword.aboutToBeDeleted();
+        this.__results.aboutToBeDeleted();
+        this.__loading.aboutToBeDeleted();
+        this.__searched.aboutToBeDeleted();
+        this.__errorText.aboutToBeDeleted();
+        SubscriberManager.Get().delete(this.id__());
+        this.aboutToBeDeletedInternal();
+    }
+    get keyword() {
+        return this.__keyword.get();
+    }
+    set keyword(newValue) {
+        this.__keyword.set(newValue);
+    }
+    get results() {
+        return this.__results.get();
+    }
+    set results(newValue) {
+        this.__results.set(newValue);
+    }
+    get loading() {
+        return this.__loading.get();
+    }
+    set loading(newValue) {
+        this.__loading.set(newValue);
+    }
+    get searched() {
+        return this.__searched.get();
+    }
+    set searched(newValue) {
+        this.__searched.set(newValue);
+    }
+    get errorText() {
+        return this.__errorText.get();
+    }
+    set errorText(newValue) {
+        this.__errorText.set(newValue);
+    }
+    async doSearch() {
+        const kw = this.keyword.trim();
+        if (kw.length === 0) {
+            ToastUtil.show('è¯·è¾“å…¥æœç´¢å…³é”®è¯');
+            return;
+        }
+        this.loading = true;
+        this.errorText = '';
+        try {
+            this.results = await RuisiApiService.getInstance().search(kw, 1);
+            this.searched = true;
+            if (this.results.length === 0) {
+                this.errorText = 'æœªæ‰¾åˆ°ç›¸å…³ä¸»é¢˜';
+            }
+        }
+        catch (e) {
+            this.errorText = 'æœç´¢å¤±è´¥ï¼Œè¯·ç¨åé‡è¯•';
+        }
+        this.loading = false;
+    }
+    resultRow(item, parent = null) {
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Column.create();
+            Column.alignItems(HorizontalAlign.Start);
+            Column.width('100%');
+            Column.padding(14);
+            Column.backgroundColor('#f7f7ff');
+            Column.borderRadius(12);
+            Column.onClick(() => {
+                router.pushUrl({
+                    url: 'pages/RuisiDetail',
+                    params: { tid: item.tid, title: item.title }
+                });
+            });
+        }, Column);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Text.create(item.title);
+            Text.fontSize(15);
+            Text.fontColor('#182431');
+            Text.maxLines(2);
+            Text.textOverflow({ overflow: TextOverflow.Ellipsis });
+        }, Text);
+        Text.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            If.create();
+            if (item.excerpt.length > 0) {
+                this.ifElseBranchUpdateFunction(0, () => {
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create(item.excerpt);
+                        Text.fontSize(12);
+                        Text.fontColor('#667085');
+                        Text.maxLines(2);
+                        Text.textOverflow({ overflow: TextOverflow.Ellipsis });
+                        Text.margin({ top: 4 });
+                    }, Text);
+                    Text.pop();
+                });
+            }
+            else {
+                this.ifElseBranchUpdateFunction(1, () => {
+                });
+            }
+        }, If);
+        If.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Row.create();
+            Row.width('100%');
+            Row.margin({ top: 6 });
+        }, Row);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Text.create(item.forumName.length > 0 ? item.forumName : '');
+            Text.fontSize(11);
+            Text.fontColor('#3f5f90');
+        }, Text);
+        Text.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Blank.create();
+        }, Blank);
+        Blank.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Text.create(item.author + ' Â· å› ' + item.replies.toString() + ' Â· ' + item.postTime);
+            Text.fontSize(11);
+            Text.fontColor('#99A2AF');
+        }, Text);
+        Text.pop();
+        Row.pop();
+        Column.pop();
+    }
+    initialRender() {
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Column.create();
+            Column.width('100%');
+            Column.height('100%');
+            Column.backgroundColor('#fefefe');
+        }, Column);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Row.create();
+            Row.width('100%');
+            Row.height(48);
+            Row.padding({ left: 14, right: 14 });
+            Row.backgroundColor('#ffffff');
+        }, Row);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Image.create({ "id": 16777346, "type": 20000, params: [], "bundleName": "com.lqsy.xdyou", "moduleName": "entry" });
+            Image.width(22);
+            Image.height(22);
+            Image.objectFit(ImageFit.Contain);
+            Image.onClick(() => {
+                router.back();
+            });
+        }, Image);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Text.create('æœç´¢');
+            Text.fontSize(17);
+            Text.fontWeight(FontWeight.Medium);
+            Text.fontColor('#182431');
+            Text.margin({ left: 12 });
+        }, Text);
+        Text.pop();
+        Row.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Row.create();
+            Row.width('100%');
+            Row.padding({ left: 12, right: 12, top: 10 });
+        }, Row);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            TextInput.create({ placeholder: 'è¾“å…¥å…³é”®è¯æœç´¢å¸–å­', text: this.keyword });
+            TextInput.height(40);
+            TextInput.fontSize(14);
+            TextInput.backgroundColor('#f1f3f5');
+            TextInput.borderRadius(20);
+            TextInput.padding({ left: 14, right: 14 });
+            TextInput.layoutWeight(1);
+            TextInput.onChange((value) => {
+                this.keyword = value;
+            });
+            TextInput.onSubmit(() => {
+                this.doSearch();
+            });
+        }, TextInput);
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            Button.createWithLabel('æœç´¢');
+            Button.height(40);
+            Button.fontSize(14);
+            Button.backgroundColor('#3f5f90');
+            Button.fontColor('#ffffff');
+            Button.margin({ left: 10 });
+            Button.enabled(!this.loading);
+            Button.onClick(() => {
+                this.doSearch();
+            });
+        }, Button);
+        Button.pop();
+        Row.pop();
+        this.observeComponentCreation2((elmtId, isInitialRender) => {
+            If.create();
+            if (this.loading) {
+                this.ifElseBranchUpdateFunction(0, () => {
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Column.create();
+                        Column.width('100%');
+                        Column.layoutWeight(1);
+                        Column.justifyContent(FlexAlign.Center);
+                    }, Column);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        LoadingProgress.create();
+                        LoadingProgress.width(32);
+                        LoadingProgress.height(32);
+                        LoadingProgress.color('#3f5f90');
+                    }, LoadingProgress);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create('æœç´¢ä¸­...');
+                        Text.fontSize(13);
+                        Text.fontColor('#667085');
+                        Text.margin({ top: 10 });
+                    }, Text);
+                    Text.pop();
+                    Column.pop();
+                });
+            }
+            else if (this.errorText.length > 0) {
+                this.ifElseBranchUpdateFunction(1, () => {
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Column.create();
+                        Column.width('100%');
+                        Column.layoutWeight(1);
+                        Column.justifyContent(FlexAlign.Center);
+                    }, Column);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create(this.errorText);
+                        Text.fontSize(14);
+                        Text.fontColor('#667085');
+                    }, Text);
+                    Text.pop();
+                    Column.pop();
+                });
+            }
+            else if (this.searched) {
+                this.ifElseBranchUpdateFunction(2, () => {
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        List.create();
+                        List.width('100%');
+                        List.layoutWeight(1);
+                        List.scrollBar(BarState.Off);
+                    }, List);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        ForEach.create();
+                        const forEachItemGenFunction = _item => {
+                            const item = _item;
+                            {
+                                const itemCreation = (elmtId, isInitialRender) => {
+                                    ViewStackProcessor.StartGetAccessRecordingFor(elmtId);
+                                    ListItem.create(deepRenderFunction, true);
+                                    if (!isInitialRender) {
+                                        ListItem.pop();
+                                    }
+                                    ViewStackProcessor.StopGetAccessRecording();
+                                };
+                                const itemCreation2 = (elmtId, isInitialRender) => {
+                                    ListItem.create(deepRenderFunction, true);
+                                    ListItem.margin({ left: 12, right: 12, top: 8 });
+                                };
+                                const deepRenderFunction = (elmtId, isInitialRender) => {
+                                    itemCreation(elmtId, isInitialRender);
+                                    this.resultRow.bind(this)(item);
+                                    ListItem.pop();
+                                };
+                                this.observeComponentCreation2(itemCreation2, ListItem);
+                                ListItem.pop();
+                            }
+                        };
+                        this.forEachUpdateFunction(elmtId, this.results, forEachItemGenFunction, (item) => item.tid.toString(), false, false);
+                    }, ForEach);
+                    ForEach.pop();
+                    List.pop();
+                });
+            }
+            else {
+                this.ifElseBranchUpdateFunction(3, () => {
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Column.create();
+                        Column.width('100%');
+                        Column.layoutWeight(1);
+                        Column.justifyContent(FlexAlign.Center);
+                    }, Column);
+                    this.observeComponentCreation2((elmtId, isInitialRender) => {
+                        Text.create('æœç´¢å…¨ç«™å¸–å­');
+                        Text.fontSize(13);
+                        Text.fontColor('#99A2AF');
+                    }, Text);
+                    Text.pop();
+                    Column.pop();
+                });
+            }
+        }, If);
+        If.pop();
+        Column.pop();
+    }
+    rerender() {
+        this.updateDirtyElements();
+    }
+    static getEntryName() {
+        return "RuisiSearch";
+    }
+}
+registerNamedRoute(() => new RuisiSearch(undefined, {}), "", { bundleName: "com.lqsy.xdyou", moduleName: "entry", pagePath: "pages/RuisiSearch", pageFullPath: "entry/src/main/ets/pages/RuisiSearch", integratedHsp: "false", moduleType: "followWithHap" });
+//# sourceMappingURL=RuisiSearch.js.mapÂ“Ùf hvigor_ignore_D:_Program Files_Huawei_DevEco Studio_sdk_default_openharmony_ets_api_@ohos.router.d.tsÙMX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\services\RuisiApiService.etsÙKX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\common\utils\ToastUtil.etsÙFX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\pages\RuisiSearch.etsÔrB›ªmoduleName±isLocalDependency¯isNodeEntryFile§pkgPath±belongProjectPath§pkgNameªpkgVersion±dependencyPkgInfo°belongModulePath§checker¬shouldEmitJs¥entryÃÂÙ#X:\8.6XDYouhm\XDYou_HarmonyOS\entry½X:\8.6XDYouhm\XDYou_HarmonyOS¥entry¥1.0.0Ô  Ù#X:\8.6XDYouhm\XDYou_HarmonyOS\entryÔrCÜ ®¬getNodeCount²getIdentifierCount®getSymbolCount¬getTypeCountµgetInstantiationCountµgetRelationCacheSizes±isUndefinedSymbol±isArgumentsSymbol¯isUnknownSymbol¯getMergedSymbol®getDiagnostics´getGlobalDiagnostics´getRecursionIdentity¶getUnmatchedProperties¹getTypeOfSymbolAtLocation¯getTypeOfSymbolÙ(getSymbolsOfParameterPropertyDeclaration·getDeclaredTypeOfSymbol³getPropertiesOfType±getPropertyOfTypeÙ"getPrivateIdentifierPropertyOfType·getTypeOfPropertyOfType²getIndexInfoOfType³getIndexInfosOfTypeºgetIndexInfosOfIndexSymbol³getSignaturesOfType²getIndexTypeOfType¬getIndexType¬getBaseTypes¸getBaseTypeOfLiteralType®getWidenedType³getTypeFromTypeNode°getParameterTypeÙ$getParameterIdentifierNameAtPosition¸getPromisedTypeOfPromise®getAwaitedType¸getReturnTypeOfSignature®isNullableType¯getNullableType²getNonNullableType²getNonOptionalType°getTypeArguments®typeToTypeNodeÙ$indexInfoToIndexSignatureDeclaration¿signatureToSignatureDeclaration²symbolToEntityName²symbolToExpression¬symbolToNodeÙ!symbolToTypeParameterDeclarations¼symbolToParameterDeclarationºtypeParameterToDeclaration±getSymbolsInScope³getSymbolAtLocation·getIndexInfosAtLocationÙ!getShorthandAssignmentValueSymbolÙ#getExportSpecifierLocalTargetSymbol·getExportSymbolOfSymbol±getTypeAtLocationºgetTypeAtLocationForLinterÙ tryGetTypeAtLocationWithoutCheckºgetTypeOfAssignmentPatternÙ*getPropertySymbolOfDestructuringAssignment±signatureToString¬typeToString®symbolToStringµtypePredicateToString®writeSignature©writeType«writeSymbol²writeTypePredicate¼getAugmentedPropertiesOfType®getRootSymbols²getSymbolOfExpando±getContextualTypeÙ(getContextualTypeForObjectLiteralElementÙ#getContextualTypeForArgumentAtIndexÙ getContextualTypeForJsxAttribute²isContextSensitiveÙ!getTypeOfPropertyOfContextualTypeµgetFullyQualifiedNameÙ#tryGetResolvedSignatureWithoutCheck´getResolvedSignatureÙ/getResolvedSignatureForStringLiteralCompletionsÙ$getResolvedSignatureForSignatureHelpµgetExpandedParameters¹hasEffectiveRestParameterºcontainsArgumentsReference°getConstantValueµisValidPropertyAccessÙ#isValidPropertyAccessForCompletions»getSignatureFromDeclarationºisImplementationOfOverload¹getImmediateAliasedSymbol°getAliasedSymbol¯getEmitResolver²getExportsOfModule¿getExportsAndPropertiesOfModuleÙ forEachExportAndPropertyOfModule¯getSymbolWalker±getAmbientModules¹getJsxIntrinsicTagNamesAt³isOptionalParameter»tryGetMemberInModuleExportsÙ(tryGetMemberInModuleExportsAndProperties´tryFindAmbientModuleÙ(tryFindAmbientModuleWithoutAugmentations¯getApparentType¬getUnionType²isTypeAssignableTo³createAnonymousType¯createSignature¬createSymbol¯createIndexInfoªgetAnyType­getStringType­getNumberType±createPromiseType¯createArrayType¹getElementTypeOfArrayType®getBooleanType¬getFalseType«getTrueType«getVoidType°getUndefinedType«getNullType¯getESSymbolType¬getNeverType¯getOptionalType®getPromiseType²getPromiseLikeType´getAsyncIterableType²isSymbolAccessible«isArrayType«isTupleType¯isArrayLikeTypeÙ#isTypeInvalidDueToUnionDiscriminantºgetExactOptionalProperties¿getAllPossiblePropertiesOfTypesÙ(getSuggestedSymbolForNonexistentPropertyÙ#getSuggestionForNonexistentPropertyÙ,getSuggestedSymbolForNonexistentJSXAttributeÙ&getSuggestedSymbolForNonexistentSymbolÙ!getSuggestionForNonexistentSymbolÙ&getSuggestedSymbolForNonexistentModuleÙ!getSuggestionForNonexistentExportÙ+getSuggestedSymbolForNonexistentClassMember·getBaseConstraintOfType»getDefaultFromTypeParameter«resolveName¯getJsxNamespaceµgetJsxFragmentFactory¸getAccessibleSymbolChain»getTypePredicateOfSignature¹resolveExternalModuleName»resolveExternalModuleSymbol°tryGetThisTypeAt¹getTypeArgumentConstraint¸getSuggestionDiagnostics¸runWithCancellationTokenÙ3getLocalTypeParametersOfClassOrInterfaceOrTypeAlias´isDeclarationVisible´isPropertyAccessible»getTypeOnlyAliasDeclaration¿getMemberOverrideModifierStatusÙ!isTypeParameterPossiblyReferenced²getConstEnumRelate´clearConstEnumRelateµdeleteConstEnumRelateÙ$getTypeArgumentsForResolvedSignatureµgetCheckedSourceFilesÙ"collectHaveTsNoCheckFilesForLinter·clearQualifiedNameCache®isStaticRecord²isStaticSourceFileÔ  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  ÃÃÚŠï»¿import { router } from '@kit.ArkUI';
+import { RuisiApiService } from '../services/RuisiApiService';
+import { SearchResult } from '../services/RuisiModels';
+import { ToastUtil } from '../common/utils/ToastUtil';
+
+/**
+ * ç¿æ€è®ºå›ï¼šæœç´¢ã€‚
+ */
+@Entry
+@Component
+struct RuisiSearch {
+  @State keyword: string = '';
+  @State results: SearchResult[] = [];
+  @State loading: boolean = false;
+  @State searched: boolean = false;
+  @State errorText: string = '';
+
+  private async doSearch(): Promise<void> {
+    const kw: string = this.keyword.trim();
+    if (kw.length === 0) {
+      ToastUtil.show('è¯·è¾“å…¥æœç´¢å…³é”®è¯');
+      return;
+    }
+    this.loading = true;
+    this.errorText = '';
+    try {
+      this.results = await RuisiApiService.getInstance().search(kw, 1);
+      this.searched = true;
+      if (this.results.length === 0) {
+        this.errorText = 'æœªæ‰¾åˆ°ç›¸å…³ä¸»é¢˜';
+      }
+    } catch (e) {
+      this.errorText = 'æœç´¢å¤±è´¥ï¼Œè¯·ç¨åé‡è¯•';
+    }
+    this.loading = false;
+  }
+
+  @Builder
+  resultRow(item: SearchResult) {
+    Column() {
+      Text(item.title)
+        .fontSize(15)
+        .fontColor('#182431')
+        .maxLines(2)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+      if (item.excerpt.length > 0) {
+        Text(item.excerpt)
+          .fontSize(12)
+          .fontColor('#667085')
+          .maxLines(2)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .margin({ top: 4 })
+      }
+      Row() {
+        Text(item.forumName.length > 0 ? item.forumName : '')
+          .fontSize(11)
+          .fontColor('#3f5f90')
+        Blank()
+        Text(item.author + ' Â· å› ' + item.replies.toString() + ' Â· ' + item.postTime)
+          .fontSize(11)
+          .fontColor('#99A2AF')
+      }
+      .width('100%')
+      .margin({ top: 6 })
+    }
+    .alignItems(HorizontalAlign.Start)
+    .width('100%')
+    .padding(14)
+    .backgroundColor('#f7f7ff')
+    .borderRadius(12)
+    .onClick(() => {
+      router.pushUrl({
+        url: 'pages/RuisiDetail',
+        params: { tid: item.tid, title: item.title }
+      });
+    })
+  }
+
+  build() {
+    Column() {
+      Row() {
+        Image($r('app.media.back'))
+          .width(22)
+          .height(22)
+          .objectFit(ImageFit.Contain)
+          .onClick(() => {
+            router.back();
+          })
+        Text('æœç´¢')
+          .fontSize(17)
+          .fontWeight(FontWeight.Medium)
+          .fontColor('#182431')
+          .margin({ left: 12 })
+      }
+      .width('100%')
+      .height(48)
+      .padding({ left: 14, right: 14 })
+      .backgroundColor('#ffffff')
+
+      Row() {
+        TextInput({ placeholder: 'è¾“å…¥å…³é”®è¯æœç´¢å¸–å­', text: this.keyword })
+          .height(40)
+          .fontSize(14)
+          .backgroundColor('#f1f3f5')
+          .borderRadius(20)
+          .padding({ left: 14, right: 14 })
+          .layoutWeight(1)
+          .onChange((value: string) => {
+            this.keyword = value;
+          })
+          .onSubmit(() => {
+            this.doSearch();
+          })
+        Button('æœç´¢')
+          .height(40)
+          .fontSize(14)
+          .backgroundColor('#3f5f90')
+          .fontColor('#ffffff')
+          .margin({ left: 10 })
+          .enabled(!this.loading)
+          .onClick(() => {
+            this.doSearch();
+          })
+      }
+      .width('100%')
+      .padding({ left: 12, right: 12, top: 10 })
+
+      if (this.loading) {
+        Column() {
+          LoadingProgress()
+            .width(32)
+            .height(32)
+            .color('#3f5f90')
+          Text('æœç´¢ä¸­...')
+            .fontSize(13)
+            .fontColor('#667085')
+            .margin({ top: 10 })
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .justifyContent(FlexAlign.Center)
+      } else if (this.errorText.length > 0) {
+        Column() {
+          Text(this.errorText)
+            .fontSize(14)
+            .fontColor('#667085')
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .justifyContent(FlexAlign.Center)
+      } else if (this.searched) {
+        List() {
+          ForEach(this.results, (item: SearchResult) => {
+            ListItem() {
+              this.resultRow(item)
+            }
+            .margin({ left: 12, right: 12, top: 8 })
+          }, (item: SearchResult) => item.tid.toString())
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .scrollBar(BarState.Off)
+      } else {
+        Column() {
+          Text('æœç´¢å…¨ç«™å¸–å­')
+            .fontSize(13)
+            .fontColor('#99A2AF')
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .justifyContent(FlexAlign.Center)
+      }
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor('#fefefe')
+  }
+}
+ÀÔrD“¬@ohos.router¹../common/utils/ToastUtil»../services/RuisiApiServiceÔrE—ªassertions¨external¢id¤meta±moduleSideEffectsªresolvedByµsyntheticNamedExportsAÃÙf hvigor_ignore_D:_Program Files_Huawei_DevEco Studio_sdk_default_openharmony_ets_api_@ohos.router.d.tsAÃªoh-resolveÂEAÂÙKX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\common\utils\ToastUtil.etsAÃªoh-resolveÂEAÂÙMX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\services\RuisiApiService.etsAÃªoh-resolveÂ“ÔrF–§version¤fileªsourceRoot§sources¥names¨mappings®RuisiSearch.js ‘¯RuisiSearch.etsÜW–”   ”  
+”  ”  ”!  $”"  %˜”   ” ”	 	” ” ”   ”= =”> >˜”   ” ”	 	” ” ” ”5 5”6 6’” 
+” 
+‘”  ’”6 ”8 ’”6 #”8 %’”6 ”; !’”7 ”< "’”8 ”: ‘” 6’” 	” ’” 	” ’” 	” ’” 	” ’” 	” ’” 	” ’” 	” ’” 	” ’” 	” ’” 	” ”” 
+”	 ”
+ ” ›” ” 
+” ” ” ” ” #”  $”$ (”& *”' +˜” ” ” 
+” ” ” ” ” ˜” ” ” ” ” ”% ”&  ”' !’” ” ‘”	 —” ” ” 	” ” ” ” —” ” ” 	” ” ” ” ’” ” Ü ” ” 
+” ” ” ”! ”0 *”1 +”< 6”> 8”? 9”ÌE ?”ÌF Ì@”ÌH ÌB”ÌJ ÌD”ÌK ÌE”ÌL ÌF”ÌM ÌG—” ” 
+” ” ” ”  ”! š” ” 
+” ” ” ” ”# ”( "”) #”+ %—” ” ” ” ”! ”* "”+ #‘” ‘”	 ”” ” ” ” —”  ”  
+”  ”  ”  ”)  #”*  $‘”	 !—” "” "” "	” "” "” "” "’” #” #”” &” &” &” &’” '” '
+˜” '” '
+” ÌA” ÌA” ÌA”- ÌA”. ÌA ”3 ÌA%–” '” '
+” ÌB” ÌB
+” ÌB” ÌB–” '” '
+” ÌC” ÌC” ÌC” ÌC–” '” '
+” ÌD”" ÌD”# ÌD”, ÌD–” '” '
+” ÌE” ÌE”  ÌE”" ÌE—” '” '
+” ÌF” ÌF” ÌF” ÌF”  ÌF•” ÌG” ÌG” ÌG” ÌG” ÌG”” ÌH” ÌH” ÌH”, ÌH Ü ” ÌI” ÌI” ÌI” ÌI”! ÌI”# ÌI”' ÌI”( ÌI”+ ÌI”- ÌI!”2 ÌI&”4 ÌI(”8 ÌI,”9 ÌI-”> ÌI2”Ì@ ÌI4“” ÌJ” ÌJ” ÌJ	’” ÌK” ÌK–” (” (
+” (” (” (”" (–” (” (
+” )	” )” )” )–” (” (
+” *	” *” *”$ *–” (” (
+” +	” +” +” +œ” (” (
+” ,	” ,” ,”  ,”( , ”* ,"”6 ,.”7 ,/”? ,7”ÌA ,9’” (” (
+š” -” -
+” -” -” -” -”# -”& - ”' -!”) -#–” .” .”$ .”( .”) .”0 .–” .” .” /”% /”& /”( /–” .” .” 0”& 0”' 0”0 0–” .” .” 1”% 1”& 1”' 1œ” .” .” 2”) 2”* 2”, 2”4 2"”6 2$”ÌB 20”ÌC 21”ÌK 29”ÌM 2;š” .” .” 3”# 3”$ 3”& 3”) 3”+ 3”, 3”. 3’” .” .‘” 4‘” 4’” 5” 5	–” 5” 5	” >” >” >” >š” 5” 5	” ?” ?” ?” ?” ?” ?” ?”! ?Ü ” 6” 6” 6” 6” 6”& 6”' 6”- 6"”0 6%”1 6&”2 6'”3 6(”4 6)”8 6-”9 6.”ÌB 67”ÌC 68”ÌD 69”ÌE 6:”ÌG 6<–” 6” 6” 7” 7” 7” 7–” 6” 6” 8” 8” 8”$ 8’” 6” 6’” 9” 9’” 9” 9Ü ” :” :” :” :” :”# :”& :”- :"”0 :%”4 :)”5 :*”< :1”= :2”ÌE ::”ÌG :<”ÌJ :?”ÌO :ÌD”ÌR :ÌG”ÌV :ÌK”ÌW :ÌL”Ì_ :ÌT–” :” :” ;” ;” ;” ;–” :” :” <” <” <”$ <’” :” :’” 5” 5	’” '” '
+‘” ÌL‘” ÌN’” ÌO” ÌO
+–” ÌO” ÌO
+” Ì­” Ì­
+” Ì­” Ì­–” ÌO” ÌO
+” Ì®” Ì®” Ì®”  Ì®–” ÌO” ÌO
+” Ì¯”" Ì¯”# Ì¯”, Ì¯’” ÌP” ÌP	–” ÌP” ÌP	” Ì^” Ì^” Ì^” Ì^–” ÌP” ÌP	” Ì_” Ì_” Ì_” Ì_” ÌP” ÌP	” Ì`” Ì`” Ì`” Ì`” Ì`”  Ì`”" Ì`”$ Ì`”) Ì` ”+ Ì`"”- Ì`$”/ Ì`&–” ÌP” ÌP	” Ìa” Ìa”  Ìa”) Ìa ’” ÌQ” ÌQ–” ÌQ” ÌQ” ÌR” ÌR” ÌR” ÌR–” ÌQ” ÌQ” ÌS” ÌS” ÌS” ÌS˜” ÌQ” ÌQ” ÌT” ÌT” ÌT”$ ÌT”% ÌT”, ÌT%—” ÌQ” ÌQ” ÌU” ÌU” ÌU” ÌU” ÌU–” ÌV” ÌV” ÌV” ÌV” ÌV” ÌV’” ÌW
+” ÌW”” ÌX” ÌX” ÌX” ÌX–” ÌX” ÌX” ÌY” ÌY” ÌY” ÌY˜” ÌX” ÌX” ÌZ” ÌZ” ÌZ”& ÌZ ”' ÌZ!”- ÌZ'–” ÌX” ÌX” Ì[” Ì[” Ì[”$ Ì[š” ÌX” ÌX” Ì\” Ì\” Ì\” Ì\” Ì\”  Ì\”" Ì\”$ Ì\’” ÌX” ÌX’” ÌP” ÌP	’” Ìc” Ìc	–” Ìc” Ìc	” Ì|” Ì|” Ì|” Ì|Ü ” Ìc” Ìc	” Ì}” Ì}” Ì}” Ì}” Ì}”  Ì}”" Ì}”$ Ì}”) Ì} ”+ Ì}"”- Ì}$”/ Ì}&”2 Ì})”4 Ì}+”6 Ì}-”8 Ì}/” Ìd” Ìd” Ìd” Ìd”* Ìd”, Ìd!”7 Ìd,”9 Ìd.”= Ìd2”? Ìd4”ÌC Ìd8”ÌD Ìd9”ÌK ÌdÌ@”ÌM ÌdÌB–” Ìd” Ìd” Ìe” Ìe” Ìe” Ìe–” Ìd” Ìd” Ìf” Ìf” Ìf”! Ìf–” Ìd” Ìd” Ìg”% Ìg”& Ìg”/ Ìg$–” Ìd” Ìd” Ìh”" Ìh”# Ìh”% Ìh” Ìd” Ìd” Ìi” Ìi” Ìi”  Ìi”$ Ìi”& Ìi”( Ìi”* Ìi”/ Ìi$”1 Ìi&”3 Ìi(”5 Ìi*–” Ìd” Ìd” Ìj”" Ìj”# Ìj”$ Ìj™” Ìd” Ìd” Ìk” Ìk” Ìk”  Ìk”% Ìk"”' Ìk$”) Ìk&—” Ìl” Ìl” Ìl” Ìl” Ìl”$ Ìl ”% Ìl!’” Ìm
+” Ìm—” Ìd” Ìd” Ìn” Ìn” Ìn”" Ìn”$ Ìn–” Ìo” Ìo” Ìo” Ìo” Ìo”  Ìo’” Ìp
+” Ìp”” Ìq” Ìq”# Ìq”' Ìq–” Ìq” Ìq” Ìr” Ìr” Ìr” Ìr–” Ìq” Ìq” Ìs” Ìs” Ìs” Ìs–” Ìq” Ìq” Ìt”" Ìt”# Ìt”, Ìt$–” Ìq” Ìq” Ìu” Ìu” Ìu”& Ìuš” Ìq” Ìq” Ìv” Ìv” Ìv” Ìv”  Ìv”" Ìv”$ Ìv”& Ìv™” Ìq” Ìq” Ìw” Ìw” Ìw” Ìw”  Ìw”! Ìw”( Ìw —” Ìq” Ìq” Ìx” Ìx” Ìx” Ìx”  Ìx–” Ìy” Ìy” Ìy” Ìy” Ìy”  Ìy’” Ìz
+” Ìz’” Ìq” Ìq’” Ìc” Ìc	–” Ì” Ì
+” Ì” Ì” Ì” Ì’” Ì€” Ì€–” Ì€” Ì€” ÌŠ	”$ ÌŠ”% ÌŠ”+ ÌŠ–” Ì€” Ì€” Ì‹	”+ Ì‹”, Ì‹”- Ì‹˜” Ì€” Ì€” ÌŒ	”- ÌŒ”. ÌŒ”7 ÌŒ!”8 ÌŒ"”> ÌŒ(’” Ì
+”' Ì–” Ì
+”' Ì”( Ì‚”- Ì‚”. Ì‚”0 Ì‚–” Ì
+”' Ì”( Ìƒ”. Ìƒ”/ Ìƒ”1 Ìƒ–” Ì
+”' Ì”( Ì„”- Ì„”. Ì„”7 Ì„”” Ì…
+” Ì…”$ Ì…”, Ì…–” Ì…
+” Ì…” Ì†”% Ì†”& Ì†”( Ì†–” Ì…
+” Ì…” Ì‡”& Ì‡”' Ì‡”0 Ì‡ š” Ì…
+” Ì…” Ìˆ”# Ìˆ”$ Ìˆ”& Ìˆ”) Ìˆ”+ Ìˆ”- Ìˆ”/ Ìˆ’” Ì…
+” Ì…’” Ì€” Ì€‘” Ìš” Ì” Ì” Ì” Ì”# Ì”$ Ì ”* Ì&”- Ì)”. Ì*”0 Ì,’” Ì” Ì–” Ì” Ì” Ì“	”$ Ì“”% Ì“”+ Ì“–” Ì” Ì” Ì”	”+ Ì””, Ì””- Ì”˜” Ì” Ì” Ì•	”- Ì•”. Ì•”7 Ì•!”8 Ì•"”> Ì•(–” Ì
+” Ì”$ Ì”( Ì”) Ì”2 Ì–” Ì
+” Ì” Ì”% Ì”& Ì”( Ì–” Ì
+” Ì” Ì‘”& Ì‘”' Ì‘”0 Ì‘ ’” Ì
+” Ì’” Ì” Ì‘” Ì––” Ì–” Ì–” Ì–” Ì–”" Ì–”$ Ì– ’” Ì—” Ì—–” Ì—” Ì—” ÌŸ	”" ÌŸ”# ÌŸ”) ÌŸ–” Ì—” Ì—” Ì 	”) Ì ”* Ì ”+ Ì ˜” Ì—” Ì—” Ì¡	”& Ì¡”' Ì¡”/ Ì¡”0 Ì¡”3 Ì¡’” Ì˜
+” Ì˜’”( Ì™”0 Ì™Ü ”$ Ì™”, Ì™”- Ìœ”3 Ìœ”4 Ìœ”6 Ìœ”: Ìœ”< Ìœ”> Ìœ”Ì@ Ìœ ”ÌE Ìœ%”ÌG Ìœ'”ÌI Ìœ)”ÌK Ìœ+”ÌN Ìœ.”ÌP Ìœ0”ÌQ Ìœ1”ÌS Ìœ3—”$ Ìš”( Ìš”) Ìš”2 Ìš”> Ìš”ÌB Ìš!”ÌC Ìš"’”$ Ì™”, Ì™’”  Ì™”( Ì™Ü ”; Ì˜”? Ì˜”Ì@ Ì˜”ÌG Ì˜”Ìa Ì”Ìb Ì”Ìf Ì ”Ìh Ì"”Ìj Ì$”Ìk Ì%”Ìo Ì)”Ìp Ì*”Ìs Ì-”Ìt Ì.”Ì| Ì6”Ì~ Ì8’” Ì˜
+” Ì˜’” Ì—” Ì—‘” Ì¢‘” Ì¢’” Ì£” Ì£–” Ì£” Ì£” Ì¨	”$ Ì¨”% Ì¨”+ Ì¨–” Ì£” Ì£” Ì©	”+ Ì©”, Ì©”- Ì©˜” Ì£” Ì£” Ìª	”- Ìª”. Ìª”7 Ìª!”8 Ìª"”> Ìª(”” Ì¤
+” Ì¤”$ Ì¤”, Ì¤–” Ì¤
+” Ì¤” Ì¥”% Ì¥”& Ì¥”( Ì¥–” Ì¤
+” Ì¤” Ì¦”& Ì¦”' Ì¦”0 Ì¦ ’” Ì¤
+” Ì¤’” Ì£” Ì£‘” Ì«’” ÌO” ÌO
+‘” Ì°ÔrG–§version¤file§sources®sourcesContent¥names¨mappingsÀ‘À‘ÀÜ`‘”    ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”  	 ‘”  
+ ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”    ‘”  ! ‘”  " ‘”  # ‘”  $ ‘”  % ‘”  & ‘”  ' ‘”  ( ‘”  ) ‘”  * ‘”  + ‘”  , ‘”  - ‘”  . ‘”  / ‘”  0 ‘”  1 ‘”  2 ‘”  3 ‘”  4 ‘”  5 ‘”  6 ‘”  7 ‘”  8 ‘”  9 ‘”  : ‘”  ; ‘”  < ‘”  = ‘”  > ‘”  ? ‘”  Ì@ ‘”  ÌA ‘”  ÌB ‘”  ÌC ‘”  ÌD ‘”  ÌE ‘”  ÌF ‘”  ÌG ‘”  ÌH ‘”  ÌI ‘”  ÌJ ‘”  ÌK ‘”  ÌL ‘”  ÌM ‘”  ÌN ‘”  ÌO ‘”  ÌP ‘”  ÌQ ‘”  ÌR ‘”  ÌS ‘”  ÌT ‘”  ÌU ‘”  ÌV ‘”  ÌW ‘”  ÌX ‘”  ÌY ‘”  ÌZ ‘”  Ì[ ‘”  Ì\ ‘”  Ì] ‘”  Ì^ ‘”  Ì_ ‘”  Ì` ‘”  Ìa ‘”  Ìb ‘”  Ìc ‘”  Ìd ‘”  Ìe ‘”  Ìf ‘”  Ìg ‘”  Ìh ‘”  Ìi ‘”  Ìj ‘”  Ìk ‘”  Ìl ‘”  Ìm ‘”  Ìn ‘”  Ìo ‘”  Ìp ‘”  Ìq ‘”  Ìr ‘”  Ìs ‘”  Ìt ‘”  Ìu ‘”  Ìv ‘”  Ìw ‘”  Ìx ‘”  Ìy ‘”  Ìz ‘”  Ì{ ‘”  Ì| ‘”  Ì} ‘”  Ì~ ‘”  Ì ‘”  Ì€ ‘”  Ì ‘”  Ì‚ ‘”  Ìƒ ‘”  Ì„ ‘”  Ì… ‘”  Ì† ‘”  Ì‡ ‘”  Ìˆ ‘”  Ì‰ ‘”  ÌŠ ‘”  Ì‹ ‘”  ÌŒ ‘”  Ì ‘”  Ì ‘”  Ì ‘”  Ì ‘”  Ì‘ ‘”  Ì’ ‘”  Ì“ ‘”  Ì” ‘”  Ì• ‘”  Ì– ‘”  Ì— ‘”  Ì˜ ‘”  Ì™ ‘”  Ìš ‘”  Ì› ‘”  Ìœ ‘”  Ì ‘”  Ì ‘”  ÌŸ ‘”  Ì  ‘”  Ì¡ ‘”  Ì¢ ‘”  Ì£ ‘”  Ì¤ ‘”  Ì¥ ‘”  Ì¦ ‘”  Ì§ ‘”  Ì¨ ‘”  Ì© ‘”  Ìª ‘”  Ì« ‘”  Ì¬ ‘”  Ì­ ‘”  Ì® ‘”  Ì¯ ‘”  Ì° ‘”  Ì± ‘”  Ì² ‘”  Ì³ ‘”  Ì´ ‘”  Ìµ ‘”  Ì¶ ‘”  Ì· ‘”  Ì¸ ‘”  Ì¹ ‘”  Ìº ‘”  Ì» ‘”  Ì¼ ‘”  Ì½ ‘”  Ì¾ ‘”  Ì¿ ‘”  ÌÀ ‘”  ÌÁ ‘”  ÌÂ ‘”  ÌÃ ‘”  ÌÄ ‘”  ÌÅ ‘”  ÌÆ ‘”  ÌÇ ‘”  ÌÈ ‘”  ÌÉ ‘”  ÌÊ ‘”  ÌË ‘”  ÌÌ ‘”  ÌÍ ‘”  ÌÎ ‘”  ÌÏ ‘”  ÌĞ ‘”  ÌÑ ‘”  ÌÒ ‘”  ÌÓ ‘”  ÌÔ ‘”  ÌÕ ‘”  ÌÖ ‘”  Ì× ‘”  ÌØ ‘”  ÌÙ ‘”  ÌÚ ‘”  ÌÛ ‘”  ÌÜ ‘”  Ìİ ‘”  ÌŞ ‘”  Ìß ‘”  Ìà ‘”  Ìá ‘”  Ìâ ‘”  Ìã ‘”  Ìä ‘”  Ìå ‘”  Ìæ ‘”  Ìç ‘”  Ìè ‘”  Ìé ‘”  Ìê ‘”  Ìë ‘”  Ìì ‘”  Ìí ‘”  Ìî ‘”  Ìï ‘”  Ìğ ‘”  Ìñ ‘”  Ìò ‘”  Ìó ‘”  Ìô ‘”  Ìõ ‘”  Ìö ‘”  Ì÷ ‘”  Ìø ‘”  Ìù ‘”  Ìú ‘”  Ìû ‘”  Ìü ‘”  Ìı ‘”  Ìş ‘”  Ìÿ ‘”  Í  ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í	 ‘”  Í
+ ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í  ‘”  Í! ‘”  Í" ‘”  Í# ‘”  Í$ ‘”  Í% ‘”  Í& ‘”  Í' ‘”  Í( ‘”  Í) ‘”  Í* ‘”  Í+ ‘”  Í, ‘”  Í- ‘”  Í. ‘”  Í/ ‘”  Í0 ‘”  Í1 ‘”  Í2 ‘”  Í3 ‘”  Í4 ‘”  Í5 ‘”  Í6 ‘”  Í7 ‘”  Í8 ‘”  Í9 ‘”  Í: ‘”  Í; ‘”  Í< ‘”  Í= ‘”  Í> ‘”  Í? ‘”  Í@ ‘”  ÍA ‘”  ÍB ‘”  ÍC ‘”  ÍD ‘”  ÍE ‘”  ÍF ‘”  ÍG ‘”  ÍH ‘”  ÍI ‘”  ÍJ ‘”  ÍK ‘”  ÍL ‘”  ÍM ‘”  ÍN ‘”  ÍO ‘”  ÍP ‘”  ÍQ ‘”  ÍR ‘”  ÍS ‘”  ÍT ‘”  ÍU ‘”  ÍV ‘”  ÍW ‘”  ÍX ‘”  ÍY ‘”  ÍZ ‘”  Í[ ‘”  Í\ ‘”  Í] ‘”  Í^ ‘”  Í_ ÔrH’§missing¦pluginÃ¦genAbcÂÔ  ÔrI”²dynamicImportCache¹exportAllDeclarationCache»exportNamedDeclarationCache«importCache“ÔrJ•¤type¥start£endªspecifiers¦source±ImportDeclarationÌ€Ì¢‘ÔrK”¤type¥start£end¥local¶ImportDefaultSpecifierÌ‡ÌÔrL”¤type¥start£end¤nameªIdentifierÌ‡Ì¦routerÔrM•¤type¥start£end¥value£raw§LiteralÌ“Ì¡¬@ohos.router®"@ohos.router"J±ImportDeclarationÌ¤Ìâ‘ÔrN•¤type¥start£end¨imported¥local¯ImportSpecifierÌ­Ì¼LªIdentifierÌ­Ì¼¯RuisiApiServiceLªIdentifierÌ­Ì¼¯RuisiApiServiceM§LiteralÌÄÌá»../services/RuisiApiService½'../services/RuisiApiService'J±ImportDeclarationÌäÍ‘N¯ImportSpecifierÌíÌöLªIdentifierÌíÌö©ToastUtilLªIdentifierÌíÌö©ToastUtilM§LiteralÌşÍ¹../common/utils/ToastUtil»'../common/utils/ToastUtil'

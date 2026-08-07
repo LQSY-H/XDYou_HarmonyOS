@@ -1,0 +1,425 @@
+﻿// ClassService.ets — 课程表数据服务
+import { HttpUtil, HttpResponse } from '../common/network/HttpUtil';
+import { CacheService } from './CacheService';
+import { PreferenceUtil } from '../common/database/PreferenceUtil';
+import { CasLoginService } from './CasLoginService';
+import { ClassItemModel, ClassTableRow, UnscheduledCourse, ClassChange, SemesterCalendar, EHALL_APP_CLASS_TABLE } from './Models';
+import { EHALL_HEADERS, APP_PATH_MAP, extractRaw, sharedAppPost, AppPostContext } from './EhallConstants';
+
+const TAG = 'ClassService';
+
+export class ClassService {
+  private static inst: ClassService;
+  private http = HttpUtil.getInstance();
+  private cache = CacheService.getInstance();
+  private appSessionUrl: Record<string, string> = {};
+
+  constructor() {}
+
+  static getInstance(): ClassService {
+    if (!ClassService.inst) ClassService.inst = new ClassService();
+    return ClassService.inst;
+  }
+
+  private async init(): Promise<void> { await this.cache.init(); }
+
+  /**
+   * 激活 app session
+   */
+  private async activateAppSession(appId: string, force: boolean = false): Promise<void> {
+    if (!force && this.appSessionUrl[appId]) {
+      return;
+    }
+
+    const appPath = APP_PATH_MAP.get(appId) || '/jwapp/sys/wdkb';
+    this.appSessionUrl[appId] = appPath;
+
+    const cookiesBefore = this.http.getCookiesForDomain('ehall.xidian.edu.cn');
+    if (!force && cookiesBefore.toLowerCase().includes('jsessionid')) {
+      return;
+    }
+
+
+    try {
+      const resp = await this.http.get(
+        'https://ehall.xidian.edu.cn/appShow?appId=' + appId,
+        EHALL_HEADERS
+      );
+    } catch (e) {
+    }
+
+    const cookiesAfter1 = this.http.getCookiesForDomain('ehall.xidian.edu.cn');
+    if (cookiesAfter1.toLowerCase().includes('jsessionid')) {
+      return;
+    }
+
+    try {
+      const directUrl = 'https://ehall.xidian.edu.cn' + appPath + '/%2Adefault%2A/index.do';
+      const resp2 = await this.http.get(directUrl, EHALL_HEADERS);
+
+      if (resp2.isRedirect && resp2.location) {
+        let loc: string = resp2.location;
+        if (loc.startsWith('/')) {
+          loc = 'https://ehall.xidian.edu.cn' + loc;
+        }
+        try {
+          await this.http.get(loc, EHALL_HEADERS);
+        } catch (e3) {
+        }
+      }
+    } catch (e2) {
+    }
+
+    const cookiesFinal = this.http.getCookiesForDomain('ehall.xidian.edu.cn');
+    const hasModAuth = cookiesFinal.toLowerCase().includes('mod_auth_cas');
+    const hasJsession = cookiesFinal.toLowerCase().includes('jsessionid');
+  }
+
+  /** POST上下文（供 sharedAppPost 委托） */
+  private readonly _appCtx: AppPostContext = new AppPostContext(
+    this.http,
+    (appId: string, force: boolean = false) => this.activateAppSession(appId, force),
+    this.appSessionUrl,
+    TAG
+  );
+
+  /** 业务 POST 请求 → sharedAppPost */
+  private async appPost(path: string, body: Record<string, string>): Promise<HttpResponse> {
+    return sharedAppPost(this._appCtx, path, body);
+  }
+
+  static extractRaw(body: string): object[] { return extractRaw(body, TAG); }
+
+  /**
+   * 获取课程表数据
+   */
+  async getClassTable(semCode: string, sid: string, forceRefresh: boolean = false): Promise<string> {
+    if (PreferenceUtil.getBool('role')) {
+      const key: string = 'ct_' + semCode;
+      return this.cache.getOrFetch<string>(key, async (): Promise<string> => {
+        return this.getClassTableYjspt(semCode, sid);
+      }, 7 * 24 * 60 * 60 * 1000, forceRefresh);
+    }
+    await this.init();
+    const key = 'ct_' + semCode;
+    return this.cache.getOrFetch<string>(key, async (): Promise<string> => {
+      try {
+        await this.activateAppSession(EHALL_APP_CLASS_TABLE);
+      } catch (e) {
+      }
+
+      const body: Record<string, string> = { 'XNXQDM': semCode };
+      if (sid && sid.length > 0) {
+        body['XH'] = sid;
+      }
+
+      const resp = await this.appPost(
+        '/jwapp/sys/wdkb/modules/xskcb/xskcb.do',
+        body
+      );
+      if (!resp.isOk) {
+      }
+      // 防止 HTML 错误页被缓存 — appPost 重试后仍返回 HTML 时直接抛异常
+      const trimmed = resp.body.trimStart();
+      if (trimmed.startsWith('<!') || trimmed.startsWith('<html') || trimmed.startsWith('<HTML')) {
+        throw new Error('getClassTable: received HTML instead of JSON (session expired?)');
+      }
+      return resp.body;
+    }, 7 * 24 * 60 * 60 * 1000, forceRefresh);
+  }
+
+  // 未排课列表（本科生 ehall：已选课但尚未排入课表）
+  async getUnscheduledCoursesEhall(semCode: string, sid: string): Promise<string> {
+    await this.init();
+    const key = 'unscheduled_' + semCode;
+    return this.cache.getOrFetch<string>(key, async (): Promise<string> => {
+      try {
+        await this.activateAppSession(EHALL_APP_CLASS_TABLE);
+      } catch (_) {}
+      const resp = await this.appPost(
+        '/jwapp/sys/wdkb/modules/xskcb/cxxsllsywpk.do',
+        { 'XNXQDM': semCode, 'XH': sid }
+      );
+      return resp.body;
+    }, 7 * 24 * 60 * 60 * 1000);
+  }
+
+  // 解析未排课列表
+  static parseUnscheduledCourses(body: string): UnscheduledCourse[] {
+    const out: UnscheduledCourse[] = [];
+    try {
+      const obj: Record<string, Object> = JSON.parse(body) as Record<string, Object>;
+      const datas: Record<string, Object> = obj['datas'] as Record<string, Object>;
+      const cxxsllsywpk: Record<string, Object> = datas['cxxsllsywpk'] as Record<string, Object>;
+      const rows: Object[] = cxxsllsywpk['rows'] as Object[];
+      if (!rows) return out;
+      for (const r of rows) {
+        const row: Record<string, Object> = r as Record<string, Object>;
+        out.push({
+          name: String(row['KCM'] ?? ''),
+          code: String(row['KCH'] ?? ''),
+          number: String(row['KXH'] ?? ''),
+          teacher: String(row['SKJS'] ?? '')
+        });
+      }
+    } catch (_) {}
+    return out;
+  }
+
+  async getCachedClassTable(semCode: string, sid: string): Promise<string | null> {
+    await this.init();
+    const key = 'ct_' + semCode;
+    return this.cache.get(key);
+  }
+
+  async getCachedClassTableStale(semCode: string, sid: string): Promise<string | null> {
+    await this.init();
+    const key = 'ct_' + semCode;
+    return this.cache.getStale(key);
+  }
+
+  // 课程变更列表（本科生 ehall：调课/停课/补课）
+  async getClassChangesEhall(semCode: string): Promise<string> {
+    await this.init();
+    const key = 'changes_' + semCode;
+    return this.cache.getOrFetch<string>(key, async (): Promise<string> => {
+      try {
+        await this.activateAppSession(EHALL_APP_CLASS_TABLE);
+      } catch (_) {}
+      const resp = await this.appPost(
+        '/jwapp/sys/wdkb/modules/xskcb/xsdkkc.do',
+        { 'XNXQDM': semCode, '*order': '-SQSJ' }
+      );
+      return resp.body;
+    }, 30 * 60 * 1000);  // 30 分钟缓存
+  }
+
+  // 格式化周次字符串 "000000001000" → "第16周" 或 "第14-18周"
+  static formatWeekRange(skzc: string): string {
+    if (!skzc || skzc.length === 0) return '';
+    const weeks: number[] = [];
+    for (let i = 0; i < skzc.length; i++) {
+      if (skzc[i] === '1') weeks.push(i + 1);
+    }
+    if (weeks.length === 0) return '';
+    if (weeks.length === 1) return '第' + weeks[0] + '周';
+    // 合并连续周次
+    const ranges: string[] = [];
+    let start: number = weeks[0];
+    let prev: number = weeks[0];
+    for (let i = 1; i < weeks.length; i++) {
+      if (weeks[i] === prev + 1) { prev = weeks[i]; continue; }
+      ranges.push(start === prev ? '第' + start + '周' : '第' + start + '-' + prev + '周');
+      start = weeks[i];
+      prev = weeks[i];
+    }
+    ranges.push(start === prev ? '第' + start + '周' : '第' + start + '-' + prev + '周');
+    return ranges.join(', ');
+  }
+
+  // 解析课程变更列表
+  // 由周次位图 + 星期 + 开学日计算具体日期（M月D日）
+  static changeDate(weekMask: string, dayNum: string, startDate: string): string {
+    if (weekMask.length === 0 || startDate.length < 10) {
+      return '';
+    }
+    const idx: number = weekMask.indexOf('1');
+    if (idx < 0) {
+      return '';
+    }
+    const week: number = idx + 1;
+    const day: number = parseInt(dayNum);
+    if (isNaN(day) || day < 1 || day > 7) {
+      return '';
+    }
+    const dp: string[] = startDate.substring(0, 10).split('-');
+    if (dp.length !== 3) {
+      return '';
+    }
+    const y: number = parseInt(dp[0]);
+    const m: number = parseInt(dp[1]);
+    const d: number = parseInt(dp[2]);
+    if (isNaN(y) || isNaN(m) || isNaN(d)) {
+      return '';
+    }
+    const base: Date = new Date(y, m - 1, d);
+    // 开学日已对齐到周一；周次-1 周 + 星期-1 天
+    base.setDate(base.getDate() + (week - 1) * 7 + (day - 1));
+    return (base.getMonth() + 1) + '月' + base.getDate() + '日';
+  }
+
+  static parseClassChanges(body: string, semCode: string = ''): ClassChange[] {
+    const out: ClassChange[] = [];
+    try {
+      const obj: Record<string, Object> = JSON.parse(body) as Record<string, Object>;
+      const datas: Record<string, Object> = obj['datas'] as Record<string, Object>;
+      const xsdkkc: Record<string, Object> = datas['xsdkkc'] as Record<string, Object>;
+      const rows: Object[] = xsdkkc['rows'] as Object[];
+      if (!rows) return out;
+      for (const r of rows) {
+        const row: Record<string, Object> = r as Record<string, Object>;
+        const tklxdm: string = String(row['TKLXDM'] ?? '');
+        let typeStr = '调课';
+        if (tklxdm === '02') typeStr = '停课';
+        else if (tklxdm === '03') typeStr = '补课';
+        // 周次字符串转描述
+        const origDayNum: string = String(row['SKXQ'] ?? '');
+        const newDayNum: string = String(row['XSKXQ'] ?? '');
+        const dayMap: Record<string, string> = { '1': '一', '2': '二', '3': '三', '4': '四', '5': '五', '6': '六', '7': '日' };
+        // 周次字符串转描述
+        const origWeeks: string = String(row['SKZC'] ?? '');
+        const newWeeks: string = String(row['XSKZC'] ?? '');
+        // 优先读当前学期专用开学日，避免串用其他学期的校历
+        const startDate: string = semCode.length > 0
+          ? PreferenceUtil.getString('semester_start_date_' + semCode.replace(/-/g, '_'),
+            PreferenceUtil.getString('semester_start_date', ''))
+          : PreferenceUtil.getString('semester_start_date', '');
+        const item: ClassChange = new ClassChange();
+        item.type = typeStr;
+        item.courseName = String(row['KCM'] ?? '');
+        item.courseCode = String(row['KCH'] ?? '');
+        item.classNumber = String(row['KXH'] ?? '');
+        item.originalWeeks = ClassService.formatWeekRange(origWeeks);
+        item.originalDay = '周' + (dayMap[origDayNum] || origDayNum);
+        item.originalSection = String(row['KSJC'] ?? '') + '-' + String(row['JSJC'] ?? '');
+        item.originalDate = ClassService.changeDate(origWeeks, origDayNum, startDate);
+        item.originalRoom = String(row['JASMC'] ?? '');
+        item.originalTeacher = String(row['YSKJS'] ?? '');
+        item.newWeeks = ClassService.formatWeekRange(newWeeks);
+        item.newDay = '周' + (dayMap[newDayNum] || newDayNum);
+        item.newSection = String(row['XKSJC'] ?? '') + '-' + String(row['XJSJC'] ?? '');
+        item.newDate = ClassService.changeDate(newWeeks, newDayNum, startDate);
+        item.newRoom = String(row['XJASMC'] ?? '');
+        item.newTeacher = String(row['XSKJS'] ?? '');
+        out.push(item);
+      }
+    } catch (_) {}
+    return out;
+  }
+
+  // ==================== 研究生 (yjspt) API ====================
+
+  async getClassTableYjspt(semCode: string, sid: string): Promise<string> {
+    const cas = CasLoginService.getInstance();
+    const http = HttpUtil.getInstance();
+    await cas.navigateToYjspt(
+      'https://yjspt.xidian.edu.cn/gsapp/sys/wdkbapp/*default/index.do#/xskcb');
+    const now: Date = new Date();
+    const dayStr: string = String(now.getFullYear()) +
+      String(now.getMonth() + 1).padStart(2, '0') +
+      String(now.getDate()).padStart(2, '0');
+    const weekBody: Record<string, string> = {'day': dayStr};
+    const weekResp: HttpResponse = await http.post(
+      'https://yjspt.xidian.edu.cn/gsapp/sys/yjsemaphome/portal/queryRcap.do', weekBody);
+    const weekData: Record<string, Object> = weekResp.json<Record<string, Object>>();
+    let currentWeek: number = 1;
+    if (weekData['xnxq'] !== undefined && weekData['xnxq'] !== null) {
+      const match: RegExpMatchArray | null = String(weekData['xnxq']).match(/[0-9]+/);
+      if (match) { currentWeek = parseInt(match[0]) || 1; }
+    }
+    const classBody: Record<string, string> = {'XNXQDM': semCode};
+    const classResp: HttpResponse = await http.post(
+      'https://yjspt.xidian.edu.cn/gsapp/sys/wdkbapp/modules/xskcb/xspkjgcx.do', classBody);
+    const classData: Record<string, Object> = classResp.json<Record<string, Object>>();
+    if (classData['code'] as string !== '0') {
+      return '';
+    }
+    const datas: Record<string, Object> = classData['datas'] as Record<string, Object>;
+    const xspk: Record<string, Object> = datas['xspkjgcx'] as Record<string, Object>;
+    const rows: Object[] = xspk['rows'] as Object[];
+    const wrapped: Record<string, string>[] = [];
+    for (const r of rows) {
+      const row: Record<string, Object> = r as Record<string, Object>;
+      const out: Record<string, string> = {};
+      out['KCM'] = String(row['KCMC'] ?? '');
+      out['JASMC'] = String(row['JASMC'] ?? '');
+      out['SKJS'] = String(row['JSXM'] ?? '');
+      out['SKXQ'] = String(row['XQ'] ?? '1');
+      out['KSJC'] = String(row['KSJCDM'] ?? '1');
+      out['JSJC'] = String(row['JSJCDM'] ?? '1');
+      out['SKZC'] = String(row['ZCBH'] ?? '');
+      out['KXH'] = String(row['KCDM'] ?? '');
+      out['KCH'] = '';
+      wrapped.push(out);
+    }
+    const rowsObj: Record<string, Object> = {'rows': wrapped};
+    const xskcbObj: Record<string, Object> = {'xskcb': rowsObj};
+    const result: Record<string, Object> = {'datas': xskcbObj};
+    PreferenceUtil.putNumber('yjspt_current_week', currentWeek);
+    return JSON.stringify(result);
+  }
+
+  /**
+   * 从 ehall API 获取学期开学日期
+   */
+  async getSemesterStartDateFromApi(semCode: string): Promise<string | null> {
+    const cal: SemesterCalendar | null = await this.getSemesterCalendar(semCode);
+    return cal !== null && cal.startDate.length >= 10 ? cal.startDate : null;
+  }
+
+  /**
+   * 从 ehall API 获取学期校历（开学日 XQKSRQ + 总周数 ZZC）
+   */
+  async getSemesterCalendar(semCode: string): Promise<SemesterCalendar | null> {
+    try {
+      await this.init();
+      await this.activateAppSession(EHALL_APP_CLASS_TABLE);
+      const parts: string[] = semCode.split('-');
+      const xn: string = parts[0] + '-' + parts[1];
+      const xq: string = parts[2];
+      const body: Record<string, string> = {'XN': xn, 'XQ': xq};
+      const resp: HttpResponse = await this.appPost(
+        '/jwapp/sys/wdkb/modules/jshkcb/cxjcs.do', body);
+      const data: Record<string, Object> = JSON.parse(resp.body) as Record<string, Object>;
+      const datas: Record<string, Object> = data['datas'] as Record<string, Object>;
+      const cxjcs: Record<string, Object> = datas['cxjcs'] as Record<string, Object>;
+      const rows: Object[] = cxjcs['rows'] as Object[];
+      if (rows.length > 0) {
+        // 优先匹配 XN+XQ 都一致的那一行（cxjcs 可能返回多学期，rows[0] 未必是当前学期）
+        for (let i = 0; i < rows.length; i++) {
+          const r: Record<string, Object> = rows[i] as Record<string, Object>;
+          const rXn: string = String(r['XN'] ?? '');
+          const rXq: string = String(r['XQ'] ?? '');
+          if (rXn === xn && rXq === xq) {
+            const date: string = String(r['XQKSRQ'] ?? '');
+            const zzc: number = Number(r['ZZC'] ?? 0);
+            const cal: SemesterCalendar = new SemesterCalendar();
+            cal.startDate = date;
+            cal.weekCount = isNaN(zzc) ? 0 : zzc;
+            return cal;
+          }
+        }
+        // 回退：取首行
+        const r0: Record<string, Object> = rows[0] as Record<string, Object>;
+        const date: string = String(r0['XQKSRQ'] ?? '');
+        const zzc: number = Number(r0['ZZC'] ?? 0);
+        const cal: SemesterCalendar = new SemesterCalendar();
+        cal.startDate = date;
+        cal.weekCount = isNaN(zzc) ? 0 : zzc;
+        return cal;
+      }
+    } catch (e) {
+    }
+    return null;
+  }
+
+  static parseClassTable(body: string): ClassItemModel[] {
+    const raw: object[] = ClassService.extractRaw(body);
+    const out: ClassItemModel[] = [];
+    for (const row of raw) {
+      const r: ClassTableRow = row as ClassTableRow;
+      const item: ClassItemModel = new ClassItemModel();
+      item.kcm = r.KCM || '';
+      item.kch = r.KCH || '';
+      item.kxh = r.KXH || '';
+      item.skxq = r.SKXQ || '';
+      item.skzc = r.SKZC || '';
+      item.ksjc = r.KSJC || '';
+      item.jsjc = r.JSJC || '';
+      item.skjs = r.SKJS || '';
+      item.jasmc = r.JASMC || '';
+      out.push(item);
+    }
+    return out;
+  }
+}

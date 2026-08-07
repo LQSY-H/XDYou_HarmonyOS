@@ -1,0 +1,561 @@
+Ôr@Ÿªassertions¤code´customTransformCache¬dependencies¢id¤meta±moduleSideEffects¬originalCode±originalSourcemap«resolvedIds®sourcemapChainµsyntheticNamedExportsµtransformDependencies®transformFiles¨cacheAstÔrAÚ&// UserInfoService.ets â€” ç”¨æˆ·ä¿¡æ¯ç®¡ç†ï¼ˆehall getuserinfo.json + Preference ç¼“å­˜ï¼‰
+import { HttpUtil } from '../common/network/HttpUtil';
+import { PreferenceUtil } from '../common/database/PreferenceUtil';
+import { CasLoginService } from './CasLoginService';
+import { AttendanceService } from './AttendanceService';
+const TAG = 'UserInfoService';
+const EHALL_USERINFO_URL = 'https://ehall.xidian.edu.cn/jsonp/userFavoriteApps.json';
+const EHALL_HEADERS = {
+    'Referer': 'http://ehall.xidian.edu.cn/new/index_xd.html',
+    'Host': 'ehall.xidian.edu.cn',
+    'Accept': 'application/json, text/javascript, */*; q=0.01',
+};
+export class UserInfo {
+    constructor() {
+        this.name = '';
+        this.uid = '';
+        this.avatar = '';
+        this.major = '';
+        this.college = '';
+        this.grade = '';
+        this.gender = '';
+        this.dormitory = '';
+        this.studentType = '';
+        this.className = '';
+    }
+}
+export class UserInfoService {
+    constructor() {
+        this.http = HttpUtil.getInstance();
+    }
+    static getInstance() {
+        if (!UserInfoService.instance) {
+            UserInfoService.instance = new UserInfoService();
+        }
+        return UserInfoService.instance;
+    }
+    // ä» Preference è¯»å–å·²ç¼“å­˜çš„ä¿¡æ¯
+    async fetchAll() {
+        const info = new UserInfo();
+        info.name = PreferenceUtil.getString('user_name');
+        info.uid = PreferenceUtil.getString('cx_uid');
+        // åŠ¨æ€æ„é€ å¤´åƒURLï¼šä»chaoxing UIDæ‹¼æ¥ï¼Œ80pxç¼©ç•¥å›¾å¯ç›´æ¥è®¿é—®æ— éœ€Referer
+        if (info.uid.length > 0) {
+            info.avatar = 'https://photo.chaoxing.com/p/' + info.uid + '_80';
+        }
+        else {
+            info.avatar = PreferenceUtil.getString('user_avatar');
+        }
+        info.major = PreferenceUtil.getString('user_major');
+        info.college = PreferenceUtil.getString('user_college');
+        info.grade = PreferenceUtil.getString('user_grade');
+        info.gender = PreferenceUtil.getString('user_gender');
+        info.dormitory = PreferenceUtil.getString('user_dormitory');
+        info.studentType = PreferenceUtil.getString('user_student_type');
+        info.className = PreferenceUtil.getString('user_class');
+        return info;
+    }
+    // fetchAll åŒæ­¥ç‰ˆ â€” fetchFromEhall æˆåŠŸåç›´æ¥è¯»ç¼“å­˜ï¼Œä¸åŠ  async
+    fetchAllSync() {
+        const info = new UserInfo();
+        info.name = PreferenceUtil.getString('user_name');
+        info.uid = PreferenceUtil.getString('cx_uid');
+        if (info.uid.length > 0) {
+            info.avatar = 'https://photo.chaoxing.com/p/' + info.uid + '_80';
+        }
+        else {
+            info.avatar = PreferenceUtil.getString('user_avatar');
+        }
+        info.major = PreferenceUtil.getString('user_major');
+        info.college = PreferenceUtil.getString('user_college');
+        info.grade = PreferenceUtil.getString('user_grade');
+        info.gender = PreferenceUtil.getString('user_gender');
+        info.dormitory = PreferenceUtil.getString('user_dormitory');
+        info.studentType = PreferenceUtil.getString('user_student_type');
+        info.className = PreferenceUtil.getString('user_class');
+        return info;
+    }
+    // xgxt ä¸ªäººä¿¡æ¯æ‹‰å–ï¼ˆCAS SSO â†’ xgxt â†’ getAppConfig â†’ getStuBaseInfoï¼‰
+    async fetchFromEhall(xh) {
+        try {
+            // â”€â”€â”€â”€ Step 0: ç¡®ä¿ CAS TGC æœ‰æ•ˆ â”€â”€â”€â”€
+            const casRestored = await CasLoginService.getInstance().tryAutoRestoreLogin();
+            if (!casRestored) {
+                return false;
+            }
+            // â”€â”€â”€â”€ Step 1: å…ˆ GET xgxtï¼Œè®©å®ƒè‡ªå·±è§¦å‘ CAS 302ï¼ˆservice å‚æ•°ç”± xgxt ç”Ÿæˆï¼ŒCAS æ‰è®¤ï¼‰ â”€â”€â”€â”€
+            const xgxtIndex = 'https://xgxt.xidian.edu.cn/xsfw/sys/jbxxapp/*default/index.do';
+            let currentUrl = xgxtIndex;
+            let resp = await this.http.getNoRedirect(xgxtIndex);
+            let loop = 0;
+            while (resp.isRedirect && resp.location && loop < 10) {
+                let location = resp.location;
+                const baseCk = currentUrl.match(/^(https?:\/\/[^\/]+)/);
+                if (baseCk) {
+                    const base = baseCk[1];
+                    if (!location.startsWith('http://') && !location.startsWith('https://')) {
+                        location = base + (location.startsWith('/') ? location : '/' + location);
+                    }
+                }
+                currentUrl = location;
+                resp = await this.http.getNoRedirect(location);
+                loop++;
+            }
+            // ä¸è¦ copy ids â†’ xgxtï¼šids çš„ route/JSESSIONID/happyVoyage ä¸ xgxt ä¸åŒï¼Œä¼šè¦†ç›– xgxt SSO æ‹¿åˆ°çš„æ­£ç¡® session
+            const xgxtCookies = this.http.getCookiesForDomain('xgxt.xidian.edu.cn');
+            // â”€â”€â”€â”€ Step 2: getAppConfig åˆå§‹åŒ–æ¨¡å— â”€â”€â”€â”€
+            const xgxtHeaders = {
+                'Referer': 'https://xgxt.xidian.edu.cn/xsfw/sys/jbxxapp/*default/index.do',
+                'Host': 'xgxt.xidian.edu.cn',
+            };
+            const configUrl = 'https://xgxt.xidian.edu.cn/xsfw/sys/swpubapp/indexmenu/getAppConfig.do?appId=4585275700341858&appName=jbxxapp';
+            resp = await this.http.postEmpty(configUrl, xgxtHeaders);
+            // â”€â”€â”€â”€ Step 3: getStuBaseInfo æ‹‰å–ä¿¡æ¯ â”€â”€â”€â”€
+            const infoUrl = 'https://xgxt.xidian.edu.cn/xsfw/sys/jbxxapp/modules/infoStudent/getStuBaseInfo.do';
+            const infoBody = {};
+            resp = await this.http.postForm(infoUrl, infoBody, xgxtHeaders);
+            if (!resp.isOk || !resp.body) {
+                return false;
+            }
+            const obj = JSON.parse(resp.body);
+            const returnCode = String(obj['returnCode'] ?? '');
+            if (returnCode !== '#E000000000000') {
+                return false;
+            }
+            const data = obj['data'];
+            if (!data) {
+                return false;
+            }
+            const dataKeys = Object.keys(data);
+            const name = String(data['XM'] ?? '');
+            const college = String(data['DWDM_DISPLAY'] ?? '');
+            const major = String(data['ZYDM_DISPLAY'] ?? '');
+            const grade = String(data['XZNJ'] ?? '');
+            const gender = String(data['XBDM_DISPLAY'] ?? '');
+            const dormitory = String(data['ZSDZ'] ?? '');
+            const studentType = String(data['XSLBDM_DISPLAY'] ?? '');
+            const className = String(data['BJDM_DISPLAY'] ?? '');
+            if (name)
+                PreferenceUtil.putString('user_name', name);
+            if (college)
+                PreferenceUtil.putString('user_college', college);
+            if (major)
+                PreferenceUtil.putString('user_major', major);
+            if (grade)
+                PreferenceUtil.putString('user_grade', grade);
+            if (gender)
+                PreferenceUtil.putString('user_gender', gender);
+            if (dormitory)
+                PreferenceUtil.putString('user_dormitory', dormitory);
+            if (studentType)
+                PreferenceUtil.putString('user_student_type', studentType);
+            if (className)
+                PreferenceUtil.putString('user_class', className);
+            // æ‹‰å–è¶…æ˜Ÿ UIDï¼ˆawait ç¡®ä¿å†™å®Œ Preference åå†è¿”å›ï¼‰
+            await this.fetchChaoxingUid();
+            return name.length > 0;
+        }
+        catch (e) {
+            return false;
+        }
+    }
+    // è¶…æ˜Ÿå¹³å° UID è·å–ï¼ˆçº¯ HTTPï¼Œä¸èµ° WebViewï¼‰
+    // æµç¨‹ï¼šCAS SSO â†’ loginToLearning â†’ HTTP GET i.chaoxing.com/base â†’ æ­£åˆ™æå– UID
+    async fetchChaoxingUid() {
+        const cached = PreferenceUtil.getString('cx_uid');
+        if (cached.length > 0) {
+            return cached;
+        }
+        try {
+            // ç¡®ä¿ CAS session å­˜æ´»
+            const casOk = await CasLoginService.getInstance().tryAutoRestoreLogin();
+            if (!casOk) {
+                return '';
+            }
+            // é€šè¿‡ xdspoc SSO ç™»å½•è¶…æ˜Ÿï¼ˆCAS ç™½åå•å†…ï¼‰
+            await AttendanceService.getInstance().loginToLearning();
+            // æŠŠå­åŸŸ cookie æ¬è¿åˆ°è¶…æ˜Ÿä¸»ç«™åŸŸ
+            const srcDomains = ['fanya.chaoxing.com', 'xdspoc.fanya.chaoxing.com',
+                'fycourse.fanya.chaoxing.com', 'mobilelearn.chaoxing.com'];
+            const cxDomains = ['i.chaoxing.com', 'passport2.chaoxing.com', 'chaoxing.com'];
+            for (let si = 0; si < srcDomains.length; si++) {
+                for (let di = 0; di < cxDomains.length; di++) {
+                    this.http.copyCookiesForDomain(srcDomains[si], cxDomains[di]);
+                }
+            }
+            // HTTP GET i.chaoxing.com/baseï¼ˆæœåŠ¡ç«¯æ¸²æŸ“ï¼ŒUID åœ¨åˆå§‹ HTML ä¸­ï¼‰
+            const resp = await this.http.get('https://i.chaoxing.com/base');
+            const body = resp.body || '';
+            if (!resp.isOk || body.length < 500) {
+                return '';
+            }
+            // æ­£åˆ™æå– UIDï¼šä¼˜å…ˆ JS å˜é‡ï¼Œé™çº§å¤´åƒ URL
+            let match = body.match(/var uid\s*=\s*'(\d+)'/);
+            if (!match) {
+                match = body.match(/photo\.chaoxing\.com\/p\/(\d+)_80/);
+            }
+            if (!match) {
+                return '';
+            }
+            const uid = match[1];
+            PreferenceUtil.putString('cx_uid', uid);
+            return uid;
+        }
+        catch (e) {
+            return '';
+        }
+    }
+}
+//# sourceMappingURL=UserInfoService.js.mapÂ”ÙLX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\common\network\HttpUtil.etsÙSX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\common\database\PreferenceUtil.etsÙMX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\services\CasLoginService.etsÙOX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\services\AttendanceService.etsÙMX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\services\UserInfoService.etsÔrBœªmoduleName±isLocalDependency¯isNodeEntryFile§pkgPath±belongProjectPath§pkgNameªpkgVersion±dependencyPkgInfo¯hostModulesInfo°belongModulePath§checker¬shouldEmitJs¥entryÃÂÙ#X:\8.6XDYouhm\XDYou_HarmonyOS\entry½X:\8.6XDYouhm\XDYou_HarmonyOS¥entry¥1.0.0Ô  ‘ÔrC’²hostDependencyName®hostModuleName»../services/UserInfoService¥entryÙ#X:\8.6XDYouhm\XDYou_HarmonyOS\entryÔrDÜ ®¬getNodeCount²getIdentifierCount®getSymbolCount¬getTypeCountµgetInstantiationCountµgetRelationCacheSizes±isUndefinedSymbol±isArgumentsSymbol¯isUnknownSymbol¯getMergedSymbol®getDiagnostics´getGlobalDiagnostics´getRecursionIdentity¶getUnmatchedProperties¹getTypeOfSymbolAtLocation¯getTypeOfSymbolÙ(getSymbolsOfParameterPropertyDeclaration·getDeclaredTypeOfSymbol³getPropertiesOfType±getPropertyOfTypeÙ"getPrivateIdentifierPropertyOfType·getTypeOfPropertyOfType²getIndexInfoOfType³getIndexInfosOfTypeºgetIndexInfosOfIndexSymbol³getSignaturesOfType²getIndexTypeOfType¬getIndexType¬getBaseTypes¸getBaseTypeOfLiteralType®getWidenedType³getTypeFromTypeNode°getParameterTypeÙ$getParameterIdentifierNameAtPosition¸getPromisedTypeOfPromise®getAwaitedType¸getReturnTypeOfSignature®isNullableType¯getNullableType²getNonNullableType²getNonOptionalType°getTypeArguments®typeToTypeNodeÙ$indexInfoToIndexSignatureDeclaration¿signatureToSignatureDeclaration²symbolToEntityName²symbolToExpression¬symbolToNodeÙ!symbolToTypeParameterDeclarations¼symbolToParameterDeclarationºtypeParameterToDeclaration±getSymbolsInScope³getSymbolAtLocation·getIndexInfosAtLocationÙ!getShorthandAssignmentValueSymbolÙ#getExportSpecifierLocalTargetSymbol·getExportSymbolOfSymbol±getTypeAtLocationºgetTypeAtLocationForLinterÙ tryGetTypeAtLocationWithoutCheckºgetTypeOfAssignmentPatternÙ*getPropertySymbolOfDestructuringAssignment±signatureToString¬typeToString®symbolToStringµtypePredicateToString®writeSignature©writeType«writeSymbol²writeTypePredicate¼getAugmentedPropertiesOfType®getRootSymbols²getSymbolOfExpando±getContextualTypeÙ(getContextualTypeForObjectLiteralElementÙ#getContextualTypeForArgumentAtIndexÙ getContextualTypeForJsxAttribute²isContextSensitiveÙ!getTypeOfPropertyOfContextualTypeµgetFullyQualifiedNameÙ#tryGetResolvedSignatureWithoutCheck´getResolvedSignatureÙ/getResolvedSignatureForStringLiteralCompletionsÙ$getResolvedSignatureForSignatureHelpµgetExpandedParameters¹hasEffectiveRestParameterºcontainsArgumentsReference°getConstantValueµisValidPropertyAccessÙ#isValidPropertyAccessForCompletions»getSignatureFromDeclarationºisImplementationOfOverload¹getImmediateAliasedSymbol°getAliasedSymbol¯getEmitResolver²getExportsOfModule¿getExportsAndPropertiesOfModuleÙ forEachExportAndPropertyOfModule¯getSymbolWalker±getAmbientModules¹getJsxIntrinsicTagNamesAt³isOptionalParameter»tryGetMemberInModuleExportsÙ(tryGetMemberInModuleExportsAndProperties´tryFindAmbientModuleÙ(tryFindAmbientModuleWithoutAugmentations¯getApparentType¬getUnionType²isTypeAssignableTo³createAnonymousType¯createSignature¬createSymbol¯createIndexInfoªgetAnyType­getStringType­getNumberType±createPromiseType¯createArrayType¹getElementTypeOfArrayType®getBooleanType¬getFalseType«getTrueType«getVoidType°getUndefinedType«getNullType¯getESSymbolType¬getNeverType¯getOptionalType®getPromiseType²getPromiseLikeType´getAsyncIterableType²isSymbolAccessible«isArrayType«isTupleType¯isArrayLikeTypeÙ#isTypeInvalidDueToUnionDiscriminantºgetExactOptionalProperties¿getAllPossiblePropertiesOfTypesÙ(getSuggestedSymbolForNonexistentPropertyÙ#getSuggestionForNonexistentPropertyÙ,getSuggestedSymbolForNonexistentJSXAttributeÙ&getSuggestedSymbolForNonexistentSymbolÙ!getSuggestionForNonexistentSymbolÙ&getSuggestedSymbolForNonexistentModuleÙ!getSuggestionForNonexistentExportÙ+getSuggestedSymbolForNonexistentClassMember·getBaseConstraintOfType»getDefaultFromTypeParameter«resolveName¯getJsxNamespaceµgetJsxFragmentFactory¸getAccessibleSymbolChain»getTypePredicateOfSignature¹resolveExternalModuleName»resolveExternalModuleSymbol°tryGetThisTypeAt¹getTypeArgumentConstraint¸getSuggestionDiagnostics¸runWithCancellationTokenÙ3getLocalTypeParametersOfClassOrInterfaceOrTypeAlias´isDeclarationVisible´isPropertyAccessible»getTypeOnlyAliasDeclaration¿getMemberOverrideModifierStatusÙ!isTypeParameterPossiblyReferenced²getConstEnumRelate´clearConstEnumRelateµdeleteConstEnumRelateÙ$getTypeArgumentsForResolvedSignatureµgetCheckedSourceFilesÙ"collectHaveTsNoCheckFilesForLinter·clearQualifiedNameCache®isStaticRecord²isStaticSourceFileÔ  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  ÃÃÚ#Fï»¿// UserInfoService.ets â€” ç”¨æˆ·ä¿¡æ¯ç®¡ç†ï¼ˆehall getuserinfo.json + Preference ç¼“å­˜ï¼‰
+import { HttpUtil, HttpResponse } from '../common/network/HttpUtil';
+import { PreferenceUtil } from '../common/database/PreferenceUtil';
+import { CasLoginService } from './CasLoginService';
+import { AttendanceService } from './AttendanceService';
+
+const TAG: string = 'UserInfoService';
+
+const EHALL_USERINFO_URL: string = 'https://ehall.xidian.edu.cn/jsonp/userFavoriteApps.json';
+const EHALL_HEADERS: Record<string, string> = {
+  'Referer': 'http://ehall.xidian.edu.cn/new/index_xd.html',
+  'Host': 'ehall.xidian.edu.cn',
+  'Accept': 'application/json, text/javascript, */*; q=0.01',
+};
+
+export class UserInfo {
+  name: string = '';
+  uid: string = '';
+  avatar: string = '';
+  major: string = '';
+  college: string = '';
+  grade: string = '';
+  gender: string = '';
+  dormitory: string = '';
+  studentType: string = '';
+  className: string = '';
+}
+
+export class UserInfoService {
+  private static instance: UserInfoService;
+  private http: HttpUtil = HttpUtil.getInstance();
+
+  static getInstance(): UserInfoService {
+    if (!UserInfoService.instance) {
+      UserInfoService.instance = new UserInfoService();
+    }
+    return UserInfoService.instance;
+  }
+
+  // ä» Preference è¯»å–å·²ç¼“å­˜çš„ä¿¡æ¯
+  async fetchAll(): Promise<UserInfo> {
+    const info: UserInfo = new UserInfo();
+    info.name = PreferenceUtil.getString('user_name');
+    info.uid = PreferenceUtil.getString('cx_uid');
+    // åŠ¨æ€æ„é€ å¤´åƒURLï¼šä»chaoxing UIDæ‹¼æ¥ï¼Œ80pxç¼©ç•¥å›¾å¯ç›´æ¥è®¿é—®æ— éœ€Referer
+    if (info.uid.length > 0) {
+      info.avatar = 'https://photo.chaoxing.com/p/' + info.uid + '_80';
+    } else {
+      info.avatar = PreferenceUtil.getString('user_avatar');
+    }
+    info.major = PreferenceUtil.getString('user_major');
+    info.college = PreferenceUtil.getString('user_college');
+    info.grade = PreferenceUtil.getString('user_grade');
+    info.gender = PreferenceUtil.getString('user_gender');
+    info.dormitory = PreferenceUtil.getString('user_dormitory');
+    info.studentType = PreferenceUtil.getString('user_student_type');
+    info.className = PreferenceUtil.getString('user_class');
+    return info;
+  }
+
+  // fetchAll åŒæ­¥ç‰ˆ â€” fetchFromEhall æˆåŠŸåç›´æ¥è¯»ç¼“å­˜ï¼Œä¸åŠ  async
+  fetchAllSync(): UserInfo {
+    const info: UserInfo = new UserInfo();
+    info.name = PreferenceUtil.getString('user_name');
+    info.uid = PreferenceUtil.getString('cx_uid');
+    if (info.uid.length > 0) {
+      info.avatar = 'https://photo.chaoxing.com/p/' + info.uid + '_80';
+    } else {
+      info.avatar = PreferenceUtil.getString('user_avatar');
+    }
+    info.major = PreferenceUtil.getString('user_major');
+    info.college = PreferenceUtil.getString('user_college');
+    info.grade = PreferenceUtil.getString('user_grade');
+    info.gender = PreferenceUtil.getString('user_gender');
+    info.dormitory = PreferenceUtil.getString('user_dormitory');
+    info.studentType = PreferenceUtil.getString('user_student_type');
+    info.className = PreferenceUtil.getString('user_class');
+    return info;
+  }
+
+  // xgxt ä¸ªäººä¿¡æ¯æ‹‰å–ï¼ˆCAS SSO â†’ xgxt â†’ getAppConfig â†’ getStuBaseInfoï¼‰
+  async fetchFromEhall(xh: string): Promise<boolean> {
+    try {
+      // â”€â”€â”€â”€ Step 0: ç¡®ä¿ CAS TGC æœ‰æ•ˆ â”€â”€â”€â”€
+      const casRestored: boolean = await CasLoginService.getInstance().tryAutoRestoreLogin();
+      if (!casRestored) {
+        return false;
+      }
+
+      // â”€â”€â”€â”€ Step 1: å…ˆ GET xgxtï¼Œè®©å®ƒè‡ªå·±è§¦å‘ CAS 302ï¼ˆservice å‚æ•°ç”± xgxt ç”Ÿæˆï¼ŒCAS æ‰è®¤ï¼‰ â”€â”€â”€â”€
+      const xgxtIndex: string = 'https://xgxt.xidian.edu.cn/xsfw/sys/jbxxapp/*default/index.do';
+      let currentUrl: string = xgxtIndex;
+      let resp: HttpResponse = await this.http.getNoRedirect(xgxtIndex);
+      let loop: number = 0;
+      while (resp.isRedirect && resp.location && loop < 10) {
+        let location: string = resp.location;
+        const baseCk: RegExpMatchArray | null = currentUrl.match(/^(https?:\/\/[^\/]+)/);
+        if (baseCk) {
+          const base: string = baseCk[1];
+          if (!location.startsWith('http://') && !location.startsWith('https://')) {
+            location = base + (location.startsWith('/') ? location : '/' + location);
+          }
+        }
+        currentUrl = location;
+        resp = await this.http.getNoRedirect(location);
+        loop++;
+      }
+
+      // ä¸è¦ copy ids â†’ xgxtï¼šids çš„ route/JSESSIONID/happyVoyage ä¸ xgxt ä¸åŒï¼Œä¼šè¦†ç›– xgxt SSO æ‹¿åˆ°çš„æ­£ç¡® session
+
+      const xgxtCookies: string = this.http.getCookiesForDomain('xgxt.xidian.edu.cn');
+
+      // â”€â”€â”€â”€ Step 2: getAppConfig åˆå§‹åŒ–æ¨¡å— â”€â”€â”€â”€
+      const xgxtHeaders: Record<string, string> = {
+        'Referer': 'https://xgxt.xidian.edu.cn/xsfw/sys/jbxxapp/*default/index.do',
+        'Host': 'xgxt.xidian.edu.cn',
+      };
+      const configUrl: string = 'https://xgxt.xidian.edu.cn/xsfw/sys/swpubapp/indexmenu/getAppConfig.do?appId=4585275700341858&appName=jbxxapp';
+      resp = await this.http.postEmpty(configUrl, xgxtHeaders);
+
+      // â”€â”€â”€â”€ Step 3: getStuBaseInfo æ‹‰å–ä¿¡æ¯ â”€â”€â”€â”€
+      const infoUrl: string = 'https://xgxt.xidian.edu.cn/xsfw/sys/jbxxapp/modules/infoStudent/getStuBaseInfo.do';
+      const infoBody: Record<string, string> = {
+      };
+      resp = await this.http.postForm(infoUrl, infoBody, xgxtHeaders);
+
+      if (!resp.isOk || !resp.body) {
+        return false;
+      }
+
+      const obj: Record<string, Object> = JSON.parse(resp.body) as Record<string, Object>;
+      const returnCode: string = String(obj['returnCode'] ?? '');
+
+      if (returnCode !== '#E000000000000') {
+        return false;
+      }
+
+      const data: Record<string, Object> = obj['data'] as Record<string, Object>;
+      if (!data) {
+        return false;
+      }
+
+      const dataKeys: string[] = Object.keys(data);
+
+      const name: string = String(data['XM'] ?? '');
+      const college: string = String(data['DWDM_DISPLAY'] ?? '');
+      const major: string = String(data['ZYDM_DISPLAY'] ?? '');
+      const grade: string = String(data['XZNJ'] ?? '');
+      const gender: string = String(data['XBDM_DISPLAY'] ?? '');
+      const dormitory: string = String(data['ZSDZ'] ?? '');
+      const studentType: string = String(data['XSLBDM_DISPLAY'] ?? '');
+      const className: string = String(data['BJDM_DISPLAY'] ?? '');
+
+      if (name) PreferenceUtil.putString('user_name', name);
+      if (college) PreferenceUtil.putString('user_college', college);
+      if (major) PreferenceUtil.putString('user_major', major);
+      if (grade) PreferenceUtil.putString('user_grade', grade);
+      if (gender) PreferenceUtil.putString('user_gender', gender);
+      if (dormitory) PreferenceUtil.putString('user_dormitory', dormitory);
+      if (studentType) PreferenceUtil.putString('user_student_type', studentType);
+      if (className) PreferenceUtil.putString('user_class', className);
+
+      // æ‹‰å–è¶…æ˜Ÿ UIDï¼ˆawait ç¡®ä¿å†™å®Œ Preference åå†è¿”å›ï¼‰
+      await this.fetchChaoxingUid();
+
+      return name.length > 0;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // è¶…æ˜Ÿå¹³å° UID è·å–ï¼ˆçº¯ HTTPï¼Œä¸èµ° WebViewï¼‰
+  // æµç¨‹ï¼šCAS SSO â†’ loginToLearning â†’ HTTP GET i.chaoxing.com/base â†’ æ­£åˆ™æå– UID
+  async fetchChaoxingUid(): Promise<string> {
+    const cached: string = PreferenceUtil.getString('cx_uid');
+    if (cached.length > 0) {
+      return cached;
+    }
+
+    try {
+      // ç¡®ä¿ CAS session å­˜æ´»
+      const casOk: boolean = await CasLoginService.getInstance().tryAutoRestoreLogin();
+      if (!casOk) {
+        return '';
+      }
+
+      // é€šè¿‡ xdspoc SSO ç™»å½•è¶…æ˜Ÿï¼ˆCAS ç™½åå•å†…ï¼‰
+      await AttendanceService.getInstance().loginToLearning();
+
+      // æŠŠå­åŸŸ cookie æ¬è¿åˆ°è¶…æ˜Ÿä¸»ç«™åŸŸ
+      const srcDomains: string[] = ['fanya.chaoxing.com', 'xdspoc.fanya.chaoxing.com',
+        'fycourse.fanya.chaoxing.com', 'mobilelearn.chaoxing.com'];
+      const cxDomains: string[] = ['i.chaoxing.com', 'passport2.chaoxing.com', 'chaoxing.com'];
+      for (let si = 0; si < srcDomains.length; si++) {
+        for (let di = 0; di < cxDomains.length; di++) {
+          this.http.copyCookiesForDomain(srcDomains[si], cxDomains[di]);
+        }
+      }
+
+      // HTTP GET i.chaoxing.com/baseï¼ˆæœåŠ¡ç«¯æ¸²æŸ“ï¼ŒUID åœ¨åˆå§‹ HTML ä¸­ï¼‰
+      const resp: HttpResponse = await this.http.get('https://i.chaoxing.com/base');
+      const body: string = resp.body || '';
+
+      if (!resp.isOk || body.length < 500) {
+        return '';
+      }
+
+      // æ­£åˆ™æå– UIDï¼šä¼˜å…ˆ JS å˜é‡ï¼Œé™çº§å¤´åƒ URL
+      let match: RegExpMatchArray | null = body.match(/var uid\s*=\s*'(\d+)'/);
+      if (!match) {
+        match = body.match(/photo\.chaoxing\.com\/p\/(\d+)_80/);
+      }
+
+      if (!match) {
+        return '';
+      }
+
+      const uid: string = match[1];
+      PreferenceUtil.putString('cx_uid', uid);
+      return uid;
+    } catch (e) {
+      return '';
+    }
+  }
+}
+ÀÔrE”±./CasLoginServiceÙ!../common/database/PreferenceUtilº../common/network/HttpUtil³./AttendanceServiceÔrF—ªassertions¨external¢id¤meta±moduleSideEffectsªresolvedByµsyntheticNamedExportsAÂÙMX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\services\CasLoginService.etsAÃªoh-resolveÂFAÂÙSX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\common\database\PreferenceUtil.etsAÃªoh-resolveÂFAÂÙLX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\common\network\HttpUtil.etsAÃªoh-resolveÂFAÂÙOX:\8.6XDYouhm\XDYou_HarmonyOS\entry\src\main\ets\services\AttendanceService.etsAÃªoh-resolveÂ“ÔrG–§version¤fileªsourceRoot§sources¥names¨mappings²UserInfoService.js ‘³UserInfoService.etsÜ Ğ’”   ”ÌG  ÌH˜”   ” ”	 	” ” !” '”5 ÌC”6 ÌD˜”   ” ”	 	” ” ” ”ÌB ÌB”ÌC ÌC˜”   ” ”	 	” ” ”   ”3 3”4 4˜”   ” ”	 	” ” ”" "”7 7”8 8–”   ” ”	 	” ” %” &–”   ” ” ” #”ÌT Ì\”ÌU Ì]””  	 ” 	” 	” 	.”” 
+” 
+” 
+”= 
+;”” ”
+ ” 
+”! ”” ” 
+” ”> <’” ” ””   ” ” ” ‘”  •” ” ” ” ” •” ” ” ” ” •” ” ” ” ” •” ” ” ” ” •” ” 	” ” ” •” ” ” ” ” •” ” ” ” ” •” ” ” ” ” •” ” ” ” ” •” ” ” ” ” ’”  ” ‘” ””   ” ” ” ‘”  ˜” 
+” ” ” #” $”( /”* 1”+ 2’” Ìà ” Ìà””  ”
+  ”  	”  —” !” !” !	” !” !”% !!”' !#™” "” "” "”$ "”' "!”+ "%”: "4”< "6”= "7‘”	 #–” $” $” $” $”' $#”( $$’” %” %’” '” '”” (”	 (”
+ (” (˜” )” )
+” )” )” )”! )'”# ))”$ )*œ” *” *” *	” *” *”" *”# *”, *(”- *)”8 *4”9 *5”: *6œ” +” +” +	” +” +”! +”" +”+ +'”, +(”4 +0”5 +1”6 +2’” ,”: ,6š” -” -” -” -” -” -” -” -” -”! -” .” .
+” .” .” .”9 .3”< .6”Ì@ .:”ÌA .;”ÌD .>”ÌG .ÌA”ÌL .ÌF”ÌM .ÌG‘”	 /‘” /œ” 0” 0
+” 0” 0” 0”( 0"”) 0#”2 0,”3 0-”Ì@ 0:”ÌA 0;”ÌB 0<‘”	 1œ” 2” 2” 2	” 2” 2”# 2”$ 2 ”- 2)”. 2*”: 26”; 27”< 28œ” 3” 3” 3	” 3” 3”% 3!”& 3"”/ 3+”0 3,”> 3:”? 3;”Ì@ 3<œ” 4” 4” 4	” 4” 4”# 4”$ 4 ”- 4)”. 4*”: 46”; 47”< 48œ” 5” 5” 5	” 5” 5”$ 5 ”% 5!”. 5*”/ 5+”< 58”= 59”> 5:œ” 6” 6” 6	” 6” 6”' 6#”( 6$”1 6-”2 6.”ÌB 6>”ÌC 6?”ÌD 6Ì@œ” 7” 7” 7	” 7” 7”) 7%”* 7&”3 7/”4 70”ÌG 7ÌC”ÌH 7ÌD”ÌI 7ÌEœ” 8” 8” 8	” 8” 8”' 8#”( 8$”1 8-”2 8.”> 8:”? 8;”Ì@ 8<”” 9” 9” 9” 9’” :” :’” <”6 <4’” =” =˜” >” >
+” >” >” >”! >'”# >)”$ >*œ” ?” ?” ?	” ?” ?”" ?”# ?”, ?(”- ?)”8 ?4”9 ?5”: ?6œ” Ì@” Ì@” Ì@	” Ì@” Ì@”! Ì@”" Ì@”+ Ì@'”, Ì@(”4 Ì@0”5 Ì@1”6 Ì@2š” ÌA” ÌA” ÌA” ÌA” ÌA” ÌA” ÌA” ÌA” ÌA”! ÌA” ÌB” ÌB
+” ÌB” ÌB” ÌB”9 ÌB3”< ÌB6”Ì@ ÌB:”ÌA ÌB;”ÌD ÌB>”ÌG ÌBÌA”ÌL ÌBÌF”ÌM ÌBÌG‘”	 ÌC‘” ÌCœ” ÌD” ÌD
+” ÌD” ÌD” ÌD”( ÌD"”) ÌD#”2 ÌD,”3 ÌD-”Ì@ ÌD:”ÌA ÌD;”ÌB ÌD<‘”	 ÌEœ” ÌF” ÌF” ÌF	” ÌF” ÌF”# ÌF”$ ÌF ”- ÌF)”. ÌF*”: ÌF6”; ÌF7”< ÌF8œ” ÌG” ÌG” ÌG	” ÌG” ÌG”% ÌG!”& ÌG"”/ ÌG+”0 ÌG,”> ÌG:”? ÌG;”Ì@ ÌG<œ” ÌH” ÌH” ÌH	” ÌH” ÌH”# ÌH”$ ÌH ”- ÌH)”. ÌH*”: ÌH6”; ÌH7”< ÌH8œ” ÌI” ÌI” ÌI	” ÌI” ÌI”$ ÌI ”% ÌI!”. ÌI*”/ ÌI+”< ÌI8”= ÌI9”> ÌI:œ” ÌJ” ÌJ” ÌJ	” ÌJ” ÌJ”' ÌJ#”( ÌJ$”1 ÌJ-”2 ÌJ.”ÌB ÌJ>”ÌC ÌJ?”ÌD ÌJÌ@œ” ÌK” ÌK” ÌK	” ÌK” ÌK”) ÌK%”* ÌK&”3 ÌK/”4 ÌK0”ÌG ÌKÌC”ÌH ÌKÌD”ÌI ÌKÌEœ” ÌL” ÌL” ÌL	” ÌL” ÌL”' ÌL#”( ÌL$”1 ÌL-”2 ÌL.”> ÌL:”? ÌL;”Ì@ ÌL<”” ÌM” ÌM” ÌM” ÌM’” ÌN” ÌN’” ÌP”ÌB ÌPÌ@–” ÌQ”	 ÌQ”
+ ÌQ” ÌQ” ÌQ” ÌQ!’” ÌR” ÌR’” ÌS”. ÌS(” ÌT” ÌT” ÌT”  ÌT#”& ÌT)”5 ÌT8”6 ÌT9”ÌA ÌTÌD”ÌC ÌTÌF”ÌD ÌTÌG”ÌW ÌTÌZ”ÌY ÌTÌ\”ÌZ ÌTÌ]•” ÌU” ÌU
+” ÌU” ÌU” ÌU”” ÌV” ÌV” ÌV” ÌV‘” ÌW’” ÌY”ÌV ÌYÌP–” ÌZ” ÌZ” ÌZ” ÌZ ”Ì] ÌZÌ_”Ì^ ÌZÌ`–” Ì[” Ì[
+” Ì[” Ì[”& Ì[(”' Ì[)” Ì\” Ì\
+” Ì\” Ì\” Ì\%”! Ì\)”" Ì\*”& Ì\.”' Ì\/”4 Ì\<”5 Ì\=”> Ì\ÌF”? Ì\ÌG”Ì@ Ì\ÌH–” Ì]” Ì]
+” Ì]” Ì]” Ì]” Ì]” Ì^” Ì^” Ì^” Ì^”" Ì^”& Ì^ ”* Ì^$”+ Ì^%”3 Ì^-”7 Ì^1”; Ì^5”> Ì^8”Ì@ Ì^:”ÌB Ì^<˜” Ì_” Ì_” Ì_” Ì_”# Ì_#”$ Ì_$”, Ì_,”- Ì_-›” Ì`” Ì`” Ì`” Ì`0”) Ì`:”* Ì`;”/ Ì`Ì@”0 Ì`ÌA”ÌF Ì`ÌW”ÌG Ì`ÌX”ÌH Ì`ÌY”” Ìa” Ìa” Ìa” Ìa™” Ìb
+” Ìb” Ìb”! Ìb”' Ìb%”( Ìb&”) Ìb'”* Ìb(”+ Ìb)Ü ” Ìc
+” Ìc” Ìc”! Ìc”" Ìc”, Ìc"”- Ìc#”6 Ìc,”7 Ìc-”; Ìc1”< Ìc2”ÌD Ìc:”ÌE Ìc;”ÌO ÌcÌE”ÌP ÌcÌF”ÌZ ÌcÌP”Ì[ ÌcÌQ”Ì] ÌcÌSÜ ” Ìd”  Ìd”# Ìd”' Ìd”* Ìd”+ Ìd”3 Ìd'”4 Ìd(”> Ìd2”? Ìd3”ÌB Ìd6”ÌC Ìd7”ÌD Ìd8”ÌE Ìd9”ÌF Ìd:”ÌN ÌdÌB”ÌO ÌdÌC”ÌP ÌdÌD”ÌQ ÌdÌE”ÌT ÌdÌH”ÌW ÌdÌK”Ì_ ÌdÌS”Ì` ÌdÌT”Ìa ÌdÌU‘” Ìe‘” Ìf	•” Ìg” Ìg” Ìg”% Ìg”& Ìg” Ìh” Ìh” Ìh” Ìh”! Ìh”" Ìh”& Ìh”' Ìh”4 Ìh,”5 Ìh-”= Ìh5”> Ìh6”? Ìh7”” Ìi” Ìi” Ìi” Ìi‘” Ìj’” Ìl”Ìi ÌlÌc” Ìn” Ìn” Ìn”  Ìn"”$ Ìn&”% Ìn'”) Ìn+”* Ìn,”= Ìn?”> ÌnÌ@”ÌR ÌnÌT”ÌS ÌnÌU”ÌT ÌnÌV’” Ìp”3 Ìp-”” Ìq” Ìq” Ìq”  Ìq2”” Ìr” Ìr” Ìr”ÌZ ÌrÌR”” Ìs” Ìs” Ìs”, Ìs$’” Ìt” Ìt–” Ìu” Ìu” Ìu” Ìu ”Ì ÌuÌ”Ì ÌuÌŸ” Ìv” Ìv
+” Ìv” Ìv” Ìv” Ìv”" Ìv”# Ìv”, Ìv&”- Ìv'”6 Ìv0”8 Ìv2”ÌC Ìv=”ÌD Ìv>”ÌE Ìv?’” Ìx”4 Ìx.–” Ìy” Ìy” Ìy” Ìy”Ìo ÌyÌq”Ìp ÌyÌr–” Ìz” Ìz” Ìz” Ìz/” Ì{”  Ì{Ü ” Ì|” Ì|
+” Ì|” Ì|” Ì|” Ì|”" Ì|”# Ì|”+ Ì|%”, Ì|&”3 Ì|-”5 Ì|/”= Ì|7”? Ì|9”ÌJ Ì|ÌD”ÌK Ì|ÌE”ÌL Ì|ÌFœ” Ì~” Ì~
+” Ì~” Ì~” Ì~” Ì~” Ì~” Ì~”# Ì~”$ Ì~”( Ì~"”* Ì~$”” Ì” Ì” Ì” Ì‘” Ì€” Ì‚” Ì‚” Ì‚” Ì‚*” Ì‚.” Ì‚/”" Ì‚4”# Ì‚5”' Ì‚9”( Ì‚:”, Ì‚>”- Ì‚ÌY”. Ì‚ÌZ” Ìƒ” Ìƒ” Ìƒ” Ìƒ!”% Ìƒ'”& Ìƒ(”) Ìƒ+”* Ìƒ,”6 Ìƒ8”7 Ìƒ9”; Ìƒ=”= Ìƒ?”> ÌƒÌ@”? ÌƒÌA–” Ì…” Ì…
+” Ì…” Ì…”/ Ì…)”1 Ì…+”” Ì†” Ì†” Ì†” Ì†‘” Ì‡™” Ì‰” Ì‰” Ì‰” Ì‰+” Ì‰.” Ì‰/”# Ì‰5”$ Ì‰ÌP”% Ì‰ÌQ•” ÌŠ” ÌŠ
+” ÌŠ” ÌŠ” ÌŠ”” Ì‹” Ì‹” Ì‹” Ì‹‘” ÌŒ›” Ì” Ì” Ì” Ì!”# Ì'”$ Ì(”( Ì,”) Ì-”- Ì1”. Ì2”/ Ì3” Ì” Ì” Ì” Ì” Ì!”  Ì"”$ Ì&”% Ì'”) Ì+”* Ì,”. Ì0”0 Ì2”1 Ì3”2 Ì4” Ì‘” Ì‘” Ì‘” Ì‘”" Ì‘$”# Ì‘%”' Ì‘)”( Ì‘*”6 Ì‘8”7 Ì‘9”; Ì‘=”= Ì‘?”> Ì‘Ì@”? Ì‘ÌA” Ì’” Ì’” Ì’” Ì’”  Ì’"”! Ì’#”% Ì’'”& Ì’(”4 Ì’6”5 Ì’7”9 Ì’;”; Ì’=”< Ì’>”= Ì’?” Ì“” Ì“” Ì“” Ì“”  Ì“"”! Ì“#”% Ì“'”& Ì“(”, Ì“.”- Ì“/”1 Ì“3”3 Ì“5”4 Ì“6”5 Ì“7” Ì”” Ì”” Ì”” Ì””! Ì”#”" Ì”$”& Ì”(”' Ì”)”5 Ì”7”6 Ì”8”: Ì”<”< Ì”>”= Ì”?”> Ì”Ì@” Ì•” Ì•” Ì•” Ì• ”$ Ì•&”% Ì•'”) Ì•+”* Ì•,”0 Ì•2”1 Ì•3”5 Ì•7”7 Ì•9”8 Ì•:”9 Ì•;” Ì–” Ì–” Ì–”  Ì–"”& Ì–(”' Ì–)”+ Ì–-”, Ì–.”< Ì–>”= Ì–?”ÌA Ì–ÌC”ÌC Ì–ÌE”ÌD Ì–ÌF”ÌE Ì–ÌG” Ì—” Ì—” Ì—” Ì— ”$ Ì—&”% Ì—'”) Ì—+”* Ì—,”8 Ì—:”9 Ì—;”= Ì—?”? Ì—ÌA”Ì@ Ì—ÌB”ÌA Ì—ÌC“” Ì™” Ì™
+” Ì™š” Ì™” Ì™” Ì™”( Ì™(”) Ì™)”4 Ì™4”6 Ì™6”: Ì™:”; Ì™;”< Ì™<“” Ìš” Ìš
+” Ìšš” Ìš” Ìš!” Ìš"”( Ìš+”) Ìš,”7 Ìš:”9 Ìš<”Ì@ ÌšÌC”ÌA ÌšÌD”ÌB ÌšÌE“” Ì›” Ì›
+” Ì›š” Ì›” Ì›” Ì› ”( Ì›)”) Ì›*”5 Ì›6”7 Ì›8”< Ì›=”= Ì›>”> Ì›?“” Ìœ” Ìœ
+” Ìœš” Ìœ” Ìœ” Ìœ ”( Ìœ)”) Ìœ*”5 Ìœ6”7 Ìœ8”< Ìœ=”= Ìœ>”> Ìœ?“” Ì” Ì
+” Ìš” Ì” Ì ” Ì!”( Ì*”) Ì+”6 Ì8”8 Ì:”> ÌÌ@”? ÌÌA”Ì@ ÌÌB“” Ì” Ì
+” Ìš” Ì” Ì#” Ì$”( Ì-”) Ì.”9 Ì>”; ÌÌ@”ÌD ÌÌI”ÌE ÌÌJ”ÌF ÌÌK“” ÌŸ” ÌŸ
+” ÌŸš” ÌŸ” ÌŸ%” ÌŸ&”( ÌŸ/”) ÌŸ0”< ÌŸÌC”> ÌŸÌE”ÌI ÌŸÌP”ÌJ ÌŸÌQ”ÌK ÌŸÌR“” Ì ” Ì 
+” Ì š” Ì ” Ì #” Ì $”( Ì -”) Ì .”5 Ì :”7 Ì <”Ì@ Ì ÌE”ÌA Ì ÌF”ÌB Ì ÌG’” Ì¢”3 Ì¢-—” Ì£” Ì£” Ì£” Ì£”' Ì£!”) Ì£#”* Ì£$˜” Ì¥” Ì¥” Ì¥” Ì¥” Ì¥”! Ì¥”" Ì¥”# Ì¥‘”	 Ì¦”” Ì¦” Ì¦” Ì¦” Ì¦”” Ì§” Ì§” Ì§” Ì§‘”	 Ì¨’” Ì©” Ì©’” Ì«”% Ì«#’” Ì¬”ÌM Ì¬ÌK”” Ì­”	 Ì­”
+ Ì­” Ì­›” Ì®” Ì®
+” Ì®” Ì®”% Ì®)”& Ì®*”/ Ì®3”0 Ì®4”8 Ì®<”9 Ì®=”: Ì®>˜” Ì¯” Ì¯” Ì¯” Ì¯” Ì¯” Ì¯” Ì¯” Ì¯”” Ì°” Ì°” Ì°” Ì°‘”	 Ì±’” Ì³” Ì³’” Ì´”  Ì´” Ìµ” Ìµ” Ìµ” Ìµ”  Ìµ#”/ Ìµ2”0 Ìµ3”; Ìµ>”= ÌµÌ@”> ÌµÌA”ÌQ ÌµÌT”ÌS ÌµÌV”ÌT ÌµÌW•” Ì¶” Ì¶
+” Ì¶” Ì¶” Ì¶”” Ì·” Ì·” Ì·” Ì·‘” Ì¸’” Ìº”+ Ìº%š” Ì»” Ì»”# Ì»”$ Ì»”/ Ì»)”1 Ì»+”2 Ì»,”ÌA Ì»;”ÌC Ì»=”ÌD Ì»>’” Ì½”" Ì½˜” Ì¾” Ì¾” Ì¾” Ì¾#”  Ì¾$”4 Ì¾8”6 Ì¾:”ÌQ Ì¾ÌU–” Ì¿”- Ì¿%”/ Ì¿'”ÌI Ì¿ÌA”ÌJ Ì¿ÌB”ÌK Ì¿ÌCœ” ÌÀ” ÌÀ” ÌÀ” ÌÀ"” ÌÀ#”/ ÌÀ3”1 ÌÀ5”ÌI ÌÀÌM”ÌK ÌÀÌO”ÌY ÌÀÌ]”ÌZ ÌÀÌ^”Ì[ ÌÀÌ_Ü ” ÌÁ” ÌÁ” ÌÁ” ÌÁ” ÌÁ” ÌÁ” ÌÁ” ÌÁ”" ÌÁ”, ÌÁ&”- ÌÁ'”3 ÌÁ-”5 ÌÁ/”7 ÌÁ1”9 ÌÁ3”; ÌÁ5Ü ” ÌÂ” ÌÂ” ÌÂ” ÌÂ” ÌÂ” ÌÂ”! ÌÂ”# ÌÂ”& ÌÂ”/ ÌÂ'”0 ÌÂ(”6 ÌÂ.”8 ÌÂ0”: ÌÂ2”< ÌÂ4”> ÌÂ6Ü ” ÌÃ
+” ÌÃ” ÌÃ” ÌÃ” ÌÃ”2 ÌÃ(”3 ÌÃ)”= ÌÃ3”> ÌÃ4”Ì@ ÌÃ6”ÌA ÌÃ7”ÌC ÌÃ9”ÌL ÌÃÌB”ÌM ÌÃÌC”ÌO ÌÃÌE”ÌP ÌÃÌF”ÌQ ÌÃÌG”ÌR ÌÃÌH‘” ÌÄ	‘” ÌÅ’” ÌÇ”ÌA ÌÇ;” ÌÈ” ÌÈ” ÌÈ” ÌÈ!” ÌÈ'”# ÌÈ+”$ ÌÈ,”( ÌÈ0”) ÌÈ1”, ÌÈ4”- ÌÈ5”ÌJ ÌÈÌR”ÌK ÌÈÌS”ÌL ÌÈÌTš” ÌÉ” ÌÉ” ÌÉ” ÌÉ” ÌÉ” ÌÉ ”" ÌÉ$”& ÌÉ(”( ÌÉ*”) ÌÉ+” ÌË” ÌË
+” ÌË” ÌË” ÌË” ÌË” ÌË”" ÌË”# ÌË”) ÌË#”, ÌË&”/ ÌË)”1 ÌË+”” ÌÌ” ÌÌ” ÌÌ” ÌÌ‘” ÌÍ’” ÌÏ”) ÌÏ#›” ÌĞ” ÌĞ
+” ÌĞ” ÌĞ+” ÌĞ/” ÌĞ0”" ÌĞ5”# ÌĞ6”: ÌĞÌM”; ÌĞÌN”< ÌĞÌO•” ÌÑ” ÌÑ
+” ÌÑ” ÌÑ” ÌÑš” ÌÒ” ÌÒ” ÌÒ” ÌÒ” ÌÒ”" ÌÒ”# ÌÒ”ÌF ÌÒ>”ÌG ÌÒ?”ÌH ÌÒÌ@‘” ÌÓ•” ÌÕ” ÌÕ
+” ÌÕ” ÌÕ” ÌÕ”” ÌÖ” ÌÖ” ÌÖ” ÌÖ‘” Ì×™” ÌÙ” ÌÙ” ÌÙ” ÌÙ” ÌÙ” ÌÙ ” ÌÙ!”  ÌÙ"”! ÌÙ#š” ÌÚ” ÌÚ” ÌÚ”$ ÌÚ”% ÌÚ”- ÌÚ'”/ ÌÚ)”2 ÌÚ,”3 ÌÚ-”4 ÌÚ.”” ÌÛ” ÌÛ” ÌÛ” ÌÛ‘”	 ÌÜ”” ÌÜ” ÌÜ” ÌÜ” ÌÜ”” Ìİ” Ìİ” Ìİ” Ìİ‘”	 ÌŞ’” Ìß” Ìß‘” ÌàÔrH–§version¤file§sources®sourcesContent¥names¨mappingsÀ‘À‘ÀÜ Ñ‘”    ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”  	 ‘”  
+ ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”    ‘”  ! ‘”  " ‘”  # ‘”  $ ‘”  % ‘”  & ‘”  ' ‘”  ( ‘”  ) ‘”  * ‘”  + ‘”  , ‘”  - ‘”  . ‘”  / ‘”  0 ‘”  1 ‘”  2 ‘”  3 ‘”  4 ‘”  5 ‘”  6 ‘”  7 ‘”  8 ‘”  9 ‘”  : ‘”  ; ‘”  < ‘”  = ‘”  > ‘”  ? ‘”  Ì@ ‘”  ÌA ‘”  ÌB ‘”  ÌC ‘”  ÌD ‘”  ÌE ‘”  ÌF ‘”  ÌG ‘”  ÌH ‘”  ÌI ‘”  ÌJ ‘”  ÌK ‘”  ÌL ‘”  ÌM ‘”  ÌN ‘”  ÌO ‘”  ÌP ‘”  ÌQ ‘”  ÌR ‘”  ÌS ‘”  ÌT ‘”  ÌU ‘”  ÌV ‘”  ÌW ‘”  ÌX ‘”  ÌY ‘”  ÌZ ‘”  Ì[ ‘”  Ì\ ‘”  Ì] ‘”  Ì^ ‘”  Ì_ ‘”  Ì` ‘”  Ìa ‘”  Ìb ‘”  Ìc ‘”  Ìd ‘”  Ìe ‘”  Ìf ‘”  Ìg ‘”  Ìh ‘”  Ìi ‘”  Ìj ‘”  Ìk ‘”  Ìl ‘”  Ìm ‘”  Ìn ‘”  Ìo ‘”  Ìp ‘”  Ìq ‘”  Ìr ‘”  Ìs ‘”  Ìt ‘”  Ìu ‘”  Ìv ‘”  Ìw ‘”  Ìx ‘”  Ìy ‘”  Ìz ‘”  Ì{ ‘”  Ì| ‘”  Ì} ‘”  Ì~ ‘”  Ì ‘”  Ì€ ‘”  Ì ‘”  Ì‚ ‘”  Ìƒ ‘”  Ì„ ‘”  Ì… ‘”  Ì† ‘”  Ì‡ ‘”  Ìˆ ‘”  Ì‰ ‘”  ÌŠ ‘”  Ì‹ ‘”  ÌŒ ‘”  Ì ‘”  Ì ‘”  Ì ‘”  Ì ‘”  Ì‘ ‘”  Ì’ ‘”  Ì“ ‘”  Ì” ‘”  Ì• ‘”  Ì– ‘”  Ì— ‘”  Ì˜ ‘”  Ì™ ‘”  Ìš ‘”  Ì› ‘”  Ìœ ‘”  Ì ‘”  Ì ‘”  ÌŸ ‘”  Ì  ‘”  Ì¡ ‘”  Ì¢ ‘”  Ì£ ‘”  Ì¤ ‘”  Ì¥ ‘”  Ì¦ ‘”  Ì§ ‘”  Ì¨ ‘”  Ì© ‘”  Ìª ‘”  Ì« ‘”  Ì¬ ‘”  Ì­ ‘”  Ì® ‘”  Ì¯ ‘”  Ì° ‘”  Ì± ‘”  Ì² ‘”  Ì³ ‘”  Ì´ ‘”  Ìµ ‘”  Ì¶ ‘”  Ì· ‘”  Ì¸ ‘”  Ì¹ ‘”  Ìº ‘”  Ì» ‘”  Ì¼ ‘”  Ì½ ‘”  Ì¾ ‘”  Ì¿ ‘”  ÌÀ ‘”  ÌÁ ‘”  ÌÂ ‘”  ÌÃ ‘”  ÌÄ ‘”  ÌÅ ‘”  ÌÆ ‘”  ÌÇ ‘”  ÌÈ ‘”  ÌÉ ‘”  ÌÊ ‘”  ÌË ‘”  ÌÌ ‘”  ÌÍ ‘”  ÌÎ ‘”  ÌÏ ‘”  ÌĞ ÔrI’§missing¦pluginÃ¦genAbcÂÔ  ÔrJ”²dynamicImportCache¹exportAllDeclarationCache»exportNamedDeclarationCache«importCache’ÔrK–¤type¥start£end«declarationªspecifiers¦source¶ExportNamedDeclarationÍoÍ¸ÔrL–¤type¥start£end¢idªsuperClass¤body°ClassDeclarationÍvÍ¸ÔrM”¤type¥start£end¤nameªIdentifierÍ|Í„¨UserInfoÀÔrN”¤type¥start£end¤body©ClassBodyÍ…Í¸‘ÔrO˜¤type¥start£end¦static¨computed£key¤kind¥value°MethodDefinitionÍŒÍµÂÂMªIdentifierÍŒÍ—«constructor«constructorÔrP™¤type¥start£end¢idªexpression©generator¥async¦params¤body²FunctionExpressionÍ—ÍµÀÂÂÂN®BlockStatementÍšÍµšÔrQ”¤type¥start£endªexpression³ExpressionStatementÍ¥Í´ÔrR–¤type¥start£end¨operator¤left¥right´AssignmentExpressionÍ¥Í³¡=ÔrS—¤type¥start£end¦object¨property¨computed¨optional°MemberExpressionÍ¥Í®ÔrT“¤type¥start£end®ThisExpressionÍ¥Í©MªIdentifierÍªÍ®¤nameÂÂÔrU•¤type¥start£end¥value£raw§LiteralÍ±Í³ ¢''Q³ExpressionStatementÍ¾ÍÌR´AssignmentExpressionÍ¾ÍË¡=S°MemberExpressionÍ¾ÍÆT®ThisExpressionÍ¾ÍÂMªIdentifierÍÃÍÆ£uidÂÂU§LiteralÍÉÍË ¢''Q³ExpressionStatementÍÖÍçR´AssignmentExpressionÍÖÍæ¡=S°MemberExpressionÍÖÍáT®ThisExpressionÍÖÍÚMªIdentifierÍÛÍá¦avatarÂÂU§LiteralÍäÍæ ¢''Q³ExpressionStatementÍñÍR´AssignmentExpressionÍñÍ ¡=S°MemberExpressionÍñÍûT®ThisExpressionÍñÍõMªIdentifierÍöÍû¥majorÂÂU§LiteralÍşÍ  ¢''Q³ExpressionStatementÍÍR´AssignmentExpressionÍÍ¡=S°MemberExpressionÍÍT®ThisExpressionÍÍMªIdentifierÍÍ§collegeÂÂU§LiteralÍÍ ¢''Q³ExpressionStatementÍ'Í7R´AssignmentExpressionÍ'Í6¡=S°MemberExpressionÍ'Í1T®ThisExpressionÍ'Í+MªIdentifierÍ,Í1¥gradeÂÂU§LiteralÍ4Í6 ¢''Q³ExpressionStatementÍAÍRR´AssignmentExpressionÍAÍQ¡=S°MemberExpressionÍAÍLT®ThisExpressionÍAÍEMªIdentifierÍFÍL¦genderÂÂU§LiteralÍOÍQ ¢''Q³ExpressionStatementÍ\ÍpR´AssignmentExpressionÍ\Ío¡=S°MemberExpressionÍ\ÍjT®ThisExpressionÍ\Í`MªIdentifierÍaÍj©dormitoryÂÂU§LiteralÍmÍo ¢''Q³ExpressionStatementÍzÍR´AssignmentExpressionÍzÍ¡=S°MemberExpressionÍzÍŠT®ThisExpressionÍzÍ~MªIdentifierÍÍŠ«studentTypeÂÂU§LiteralÍÍ ¢''Q³ExpressionStatementÍšÍ®R´AssignmentExpressionÍšÍ­¡=S°MemberExpressionÍšÍ¨T®ThisExpressionÍšÍMªIdentifierÍŸÍ¨©classNameÂÂU§LiteralÍ«Í­ ¢''ÀK¶ExportNamedDeclarationÍºÍ$L°ClassDeclarationÍÁÍ$MªIdentifierÍÇÍÖ¯UserInfoServiceÀN©ClassBodyÍ×Í$–O°MethodDefinitionÍŞÍ!ÂÂMªIdentifierÍŞÍé«constructor«constructorP²FunctionExpressionÍéÍ!ÀÂÂÂN®BlockStatementÍìÍ!‘Q³ExpressionStatementÍ÷ÍR´AssignmentExpressionÍ÷Í¡=S°MemberExpressionÍ÷Í T®ThisExpressionÍ÷ÍûMªIdentifierÍüÍ ¤httpÂÂÔrV–¤type¥start£end¦callee©arguments¨optional®CallExpressionÍÍS°MemberExpressionÍÍMªIdentifierÍÍ¨HttpUtilMªIdentifierÍÍ«getInstanceÂÂÂO°MethodDefinitionÍ'ÍâÃÂMªIdentifierÍ.Í9«getInstance¦methodP²FunctionExpressionÍ9ÍâÀÂÂÂN®BlockStatementÍ<Íâ’ÔrW–¤type¥start£end¤testªconsequent©alternate«IfStatementÍGÍ±ÔrX–¤type¥start£end¨operator¦prefix¨argument¯UnaryExpressionÍKÍd¡!ÃS°MemberExpressionÍLÍdMªIdentifierÍLÍ[¯UserInfoServiceMªIdentifierÍ\Íd¨instanceÂÂN®BlockStatementÍfÍ±‘Q³ExpressionStatementÍuÍ¦R´AssignmentExpressionÍuÍ¥¡=S°MemberExpressionÍuÍMªIdentifierÍuÍ„¯UserInfoServiceMªIdentifierÍ…Í¨instanceÂÂÔrY•¤type¥start£end¦callee©arguments­NewExpressionÍÍ¥MªIdentifierÍ”Í£¯UserInfoServiceÀÔrZ”¤type¥start£end¨argument¯ReturnStatementÍ»ÍÛS°MemberExpressionÍÂÍÚMªIdentifierÍÂÍÑ¯UserInfoServiceMªIdentifierÍÒÍÚ¨instanceÂÂO°MethodDefinitionÍÍ¹ÂÂMªIdentifierÍÍ¨fetchAll¦methodP²FunctionExpressionÍÍ¹ÀÂÂÃN®BlockStatementÍÍ¹œÔr[•¤type¥start£end¬declarations¤kind³VariableDeclarationÍ"Í>‘Ôr\•¤type¥start£end¢id¤init²VariableDeclaratorÍ(Í=MªIdentifierÍ(Í,¤infoY­NewExpressionÍ/Í=MªIdentifierÍ3Í;¨UserInfo¥constQ³ExpressionStatementÍHÍzR´AssignmentExpressionÍHÍy¡=S°MemberExpressionÍHÍQMªIdentifierÍHÍL¤infoMªIdentifierÍMÍQ¤nameÂÂV®CallExpressionÍTÍyS°MemberExpressionÍTÍlMªIdentifierÍTÍb®PreferenceUtilMªIdentifierÍcÍl©getStringÂÂ‘U§LiteralÍmÍx©user_name«'user_name'ÂQ³ExpressionStatementÍ„Í²R´AssignmentExpressionÍ„Í±¡=S°MemberExpressionÍ„ÍŒMªIdentifierÍ„Íˆ¤infoMªIdentifierÍ‰ÍŒ£uidÂÂV®CallExpressionÍÍ±S°MemberExpressionÍÍ§MªIdentifierÍÍ®PreferenceUtilMªIdentifierÍÍ§©getStringÂÂ‘U§LiteralÍ¨Í°¦cx_uid¨'cx_uid'ÂW«IfStatementÍøÍËÔr]–¤type¥start£end¤left¨operator¥right°BinaryExpressionÍüÍS°MemberExpressionÍüÍS°MemberExpressionÍüÍMªIdentifierÍüÍ ¤infoMªIdentifierÍÍ£uidÂÂMªIdentifierÍÍ¦lengthÂÂ¡>U§LiteralÍÍ ¡0N®BlockStatementÍÍl‘Q³ExpressionStatementÍ ÍaR´AssignmentExpressionÍ Í`¡=S°MemberExpressionÍ Í+MªIdentifierÍ Í$¤infoMªIdentifierÍ%Í+¦avatarÂÂ]°BinaryExpressionÍ.Í`]°BinaryExpressionÍ.ÍXU§LiteralÍ.ÍM½https://photo.chaoxing.com/p/¿'https://photo.chaoxing.com/p/'¡+S°MemberExpressionÍPÍXMªIdentifierÍPÍT¤infoMªIdentifierÍUÍX£uidÂÂ¡+U§LiteralÍ[Í`£_80¥'_80'N®BlockStatementÍ{ÍË‘Q³ExpressionStatementÍŠÍÀR´AssignmentExpressionÍŠÍ¿¡=S°MemberExpressionÍŠÍ•MªIdentifierÍŠÍ¤infoMªIdentifierÍÍ•¦avatarÂÂV®CallExpressionÍ˜Í¿S°MemberExpressionÍ˜Í°MªIdentifierÍ˜Í¦®PreferenceUtilMªIdentifierÍ§Í°©getStringÂÂ‘U§LiteralÍ±Í¾«user_avatar­'user_avatar'ÂQ³ExpressionStatementÍÕÍ	R´AssignmentExpressionÍÕÍ¡=S°MemberExpressionÍÕÍßMªIdentifierÍÕÍÙ¤infoMªIdentifierÍÚÍß¥majorÂÂV®CallExpressionÍâÍS°MemberExpressionÍâÍúMªIdentifierÍâÍğ®PreferenceUtilMªIdentifierÍñÍú©getStringÂÂ‘U§LiteralÍûÍªuser_major¬'user_major'ÂQ³ExpressionStatementÍÍKR´AssignmentExpressionÍÍJ¡=S°MemberExpressionÍÍMªIdentifierÍÍ¤infoMªIdentifierÍÍ§collegeÂÂV®CallExpressionÍ"ÍJS°MemberExpressionÍ"Í:MªIdentifierÍ"Í0®PreferenceUtilMªIdentifierÍ1Í:©getStringÂÂ‘U§LiteralÍ;ÍI¬user_college®'user_college'ÂQ³ExpressionStatementÍUÍ‰R´AssignmentExpressionÍUÍˆ¡=S°MemberExpressionÍUÍ_MªIdentifierÍUÍY¤infoMªIdentifierÍZÍ_¥gradeÂÂV®CallExpressionÍbÍˆS°MemberExpressionÍbÍzMªIdentifierÍbÍp®PreferenceUtilMªIdentifierÍqÍz©getStringÂÂ‘U§LiteralÍ{Í‡ªuser_grade¬'user_grade'ÂQ³ExpressionStatementÍ“ÍÉR´AssignmentExpressionÍ“ÍÈ¡=S°MemberExpressionÍ“ÍMªIdentifierÍ“Í—¤infoMªIdentifierÍ˜Í¦genderÂÂV®CallExpressionÍ¡ÍÈS°MemberExpressionÍ¡Í¹MªIdentifierÍ¡Í¯®PreferenceUtilMªIdentifierÍ°Í¹©getStringÂÂ‘U§LiteralÍºÍÇ«user_gender­'user_gender'ÂQ³ExpressionStatementÍÓÍR´AssignmentExpressionÍÓÍ¡=S°MemberExpressionÍÓÍáMªIdentifierÍÓÍ×¤infoMªIdentifierÍØÍá©dormitoryÂÂV®CallExpressionÍäÍS°MemberExpressionÍäÍüMªIdentifierÍäÍò®PreferenceUtilMªIdentifierÍóÍü©getStringÂÂ‘U§LiteralÍıÍ®user_dormitory°'user_dormitory'ÂQ³ExpressionStatementÍÍZR´AssignmentExpressionÍÍY¡=S°MemberExpressionÍÍ)MªIdentifierÍÍ¤infoMªIdentifierÍÍ)«studentTypeÂÂV®CallExpressionÍ,ÍYS°MemberExpressionÍ,ÍDMªIdentifierÍ,Í:®PreferenceUtilMªIdentifierÍ;ÍD©getStringÂÂ‘U§LiteralÍEÍX±user_student_type³'user_student_type'ÂQ³ExpressionStatementÍdÍœR´AssignmentExpressionÍdÍ›¡=S°MemberExpressionÍdÍrMªIdentifierÍdÍh¤infoMªIdentifierÍiÍr©classNameÂÂV®CallExpressionÍuÍ›S°MemberExpressionÍuÍMªIdentifierÍuÍƒ®PreferenceUtilMªIdentifierÍ„Í©getStringÂÂ‘U§LiteralÍÍšªuser_class¬'user_class'ÂZ¯ReturnStatementÍ¦Í²MªIdentifierÍ­Í±¤infoO°MethodDefinitionÍ÷ÍlÂÂMªIdentifierÍ÷Í	¬fetchAllSync¦methodP²FunctionExpressionÍ	ÍlÀÂÂÂN®BlockStatementÍ	Ílœ[³VariableDeclarationÍ	Í	-‘\²VariableDeclaratorÍ	Í	,MªIdentifierÍ	Í	¤infoY­NewExpressionÍ	Í	,MªIdentifierÍ	"Í	*¨UserInfo¥constQ³ExpressionStatementÍ	7Í	iR´AssignmentExpressionÍ	7Í	h¡=S°MemberExpressionÍ	7Í	@MªIdentifierÍ	7Í	;¤infoMªIdentifierÍ	<Í	@¤nameÂÂV®CallExpressionÍ	CÍ	hS°MemberExpressionÍ	CÍ	[MªIdentifierÍ	CÍ	Q®PreferenceUtilMªIdentifierÍ	RÍ	[©getStringÂÂ‘U§LiteralÍ	\Í	g©user_name«'user_name'ÂQ³ExpressionStatementÍ	sÍ	¡R´AssignmentExpressionÍ	sÍ	 ¡=S°MemberExpressionÍ	sÍ	{MªIdentifierÍ	sÍ	w¤infoMªIdentifierÍ	xÍ	{£uidÂÂV®CallExpressionÍ	~Í	 S°MemberExpressionÍ	~Í	–MªIdentifierÍ	~Í	Œ®PreferenceUtilMªIdentifierÍ	Í	–©getStringÂÂ‘U§LiteralÍ	—Í	Ÿ¦cx_uid¨'cx_uid'ÂW«IfStatementÍ	«Í
+~]°BinaryExpressionÍ	¯Í	ÂS°MemberExpressionÍ	¯Í	¾S°MemberExpressionÍ	¯Í	·MªIdentifierÍ	¯Í	³¤infoMªIdentifierÍ	´Í	·£uidÂÂMªIdentifierÍ	¸Í	¾¦lengthÂÂ¡>U§LiteralÍ	ÁÍ	Â ¡0N®BlockStatementÍ	ÄÍ
+‘Q³ExpressionStatementÍ	ÓÍ
+R´AssignmentExpressionÍ	ÓÍ
+¡=S°MemberExpressionÍ	ÓÍ	ŞMªIdentifierÍ	ÓÍ	×¤infoMªIdentifierÍ	ØÍ	Ş¦avatarÂÂ]°BinaryExpressionÍ	áÍ
+]°BinaryExpressionÍ	áÍ
+U§LiteralÍ	áÍ
+ ½https://photo.chaoxing.com/p/¿'https://photo.chaoxing.com/p/'¡+S°MemberExpressionÍ
+Í
+MªIdentifierÍ
+Í
+¤infoMªIdentifierÍ
+Í
+£uidÂÂ¡+U§LiteralÍ
+Í
+£_80¥'_80'N®BlockStatementÍ
+.Í
+~‘Q³ExpressionStatementÍ
+=Í
+sR´AssignmentExpressionÍ
+=Í
+r¡=S°MemberExpressionÍ
+=Í
+HMªIdentifierÍ
+=Í
+A¤infoMªIdentifierÍ
+BÍ
+H¦avatarÂÂV®CallExpressionÍ
+KÍ
+rS°MemberExpressionÍ
+KÍ
+cMªIdentifierÍ
+KÍ
+Y®PreferenceUtilMªIdentifierÍ
+ZÍ
+c©getStringÂÂ‘U§LiteralÍ
+dÍ
+q«user_avatar­'user_avatar'ÂQ³ExpressionStatementÍ
+ˆÍ
+¼R´AssignmentExpressionÍ
+ˆÍ
+»¡=S°MemberExpressionÍ
+ˆÍ
+’MªIdentifierÍ
+ˆÍ
+Œ¤infoMªIdentifierÍ
+Í
+’¥majorÂÂV®CallExpressionÍ
+•Í
+»S°MemberExpressionÍ
+•Í
+­MªIdentifierÍ
+•Í
+£®PreferenceUtilMªIdentifierÍ
+¤Í
+­©getStringÂÂ‘U§LiteralÍ
+®Í
+ºªuser_major¬'user_major'ÂQ³ExpressionStatementÍ
+ÆÍ
+şR´AssignmentExpressionÍ
+ÆÍ
+ı¡=S°MemberExpressionÍ
+ÆÍ
+ÒMªIdentifierÍ
+ÆÍ
+Ê¤infoMªIdentifierÍ
+ËÍ
+Ò§collegeÂÂV®CallExpressionÍ
+ÕÍ
+ıS°MemberExpressionÍ
+ÕÍ
+íMªIdentifierÍ
+ÕÍ
+ã®PreferenceUtilMªIdentifierÍ
+äÍ
+í©getStringÂÂ‘U§LiteralÍ
+îÍ
+ü¬user_college®'user_college'ÂQ³ExpressionStatementÍÍ<R´AssignmentExpressionÍÍ;¡=S°MemberExpressionÍÍMªIdentifierÍÍ¤infoMªIdentifierÍÍ¥gradeÂÂV®CallExpressionÍÍ;S°MemberExpressionÍÍ-MªIdentifierÍÍ#®PreferenceUtilMªIdentifierÍ$Í-©getStringÂÂ‘U§LiteralÍ.Í:ªuser_grade¬'user_grade'ÂQ³ExpressionStatementÍFÍ|R´AssignmentExpressionÍFÍ{¡=S°MemberExpressionÍFÍQMªIdentifierÍFÍJ¤infoMªIdentifierÍKÍQ¦genderÂÂV®CallExpressionÍTÍ{S°MemberExpressionÍTÍlMªIdentifierÍTÍb®PreferenceUtilMªIdentifierÍcÍl©getStringÂÂ‘U§LiteralÍmÍz«user_gender­'user_gender'ÂQ³ExpressionStatementÍ†ÍÂR´AssignmentExpressionÍ†ÍÁ¡=S°MemberExpressionÍ†Í”MªIdentifierÍ†ÍŠ¤infoMªIdentifierÍ‹Í”©dormitoryÂÂV®CallExpressionÍ—ÍÁS°MemberExpressionÍ—Í¯MªIdentifierÍ—Í¥®PreferenceUtilMªIdentifierÍ¦Í¯©getStringÂÂ‘U§LiteralÍ°ÍÀ®user_dormitory°'user_dormitory'ÂQ³ExpressionStatementÍÌÍR´AssignmentExpressionÍÌÍ¡=S°MemberExpressionÍÌÍÜMªIdentifierÍÌÍĞ¤infoMªIdentifierÍÑÍÜ«studentTypeÂÂV®CallExpressionÍßÍS°MemberExpressionÍßÍ÷MªIdentifierÍßÍí®PreferenceUtilMªIdentifierÍîÍ÷©getStringÂÂ‘U§LiteralÍøÍ±user_student_type³'user_student_type'ÂQ³ExpressionStatementÍÍOR´AssignmentExpressionÍÍN¡=S°MemberExpressionÍÍ%MªIdentifierÍÍ¤infoMªIdentifierÍÍ%©classNameÂÂV®CallExpressionÍ(ÍNS°MemberExpressionÍ(Í@MªIdentifierÍ(Í6®PreferenceUtilMªIdentifierÍ7Í@©getStringÂÂ‘U§LiteralÍAÍMªuser_class¬'user_class'ÂZ¯ReturnStatementÍYÍeMªIdentifierÍ`Íd¤infoO°MethodDefinitionÍ¶Í¢ÂÂMªIdentifierÍ¼ÍÊ®fetchFromEhall¦methodP²FunctionExpressionÍÊÍ¢ÀÂÂÃ‘MªIdentifierÍËÍÍ¢xhN®BlockStatementÍÏÍ¢‘Ôr^–¤type¥start£end¥block§handler©finalizer¬TryStatementÍÚÍ›N®BlockStatementÍŞÍ`Ü '[³VariableDeclarationÍÍk‘\²VariableDeclaratorÍ#ÍjMªIdentifierÍ#Í.«casRestoredZ¯AwaitExpressionÍ1ÍjV®CallExpressionÍ7ÍjS°MemberExpressionÍ7ÍhV®CallExpressionÍ7ÍTS°MemberExpressionÍ7ÍRMªIdentifierÍ7ÍF¯CasLoginServiceMªIdentifierÍGÍR«getInstanceÂÂÂMªIdentifierÍUÍh³tryAutoRestoreLoginÂÂÂ¥constW«IfStatementÍyÍºX¯UnaryExpressionÍ}Í‰¡!ÃMªIdentifierÍ~Í‰«casRestoredN®BlockStatementÍ‹Íº‘Z¯ReturnStatementÍÍ«U§LiteralÍ¥ÍªÂ¥falseÀ[³VariableDeclarationÍ Ír‘\²VariableDeclaratorÍ&ÍqMªIdentifierÍ&Í/©xgxtIndexU§LiteralÍ2ÍqÙ=https://xgxt.xidian.edu.cn/xsfw/sys/jbxxapp/*default/index.doÙ?'https://xgxt.xidian.edu.cn/xsfw/sys/jbxxapp/*default/index.do'¥const[³VariableDeclarationÍ€Í›‘\²VariableDeclaratorÍ„ÍšMªIdentifierÍ„ÍªcurrentUrlMªIdentifierÍ‘Íš©xgxtIndex£let[³VariableDeclarationÍ©Íİ‘\²VariableDeclaratorÍ­ÍÜMªIdentifierÍ­Í±¤respZ¯AwaitExpressionÍ´ÍÜV®CallExpressionÍºÍÜS°MemberExpressionÍºÍÑS°MemberExpressionÍºÍÃT®ThisExpressionÍºÍ¾MªIdentifierÍ¿ÍÃ¤httpÂÂMªIdentifierÍÄÍÑ­getNoRedirectÂÂ‘MªIdentifierÍÒÍÛ©xgxtIndexÂ£let[³VariableDeclarationÍëÍø‘\²VariableDeclaratorÍïÍ÷MªIdentifierÍïÍó¤loopU§LiteralÍöÍ÷ ¡0£letÔr_•¤type¥start£end¤test¤body®WhileStatementÍÍ€]±LogicalExpressionÍÍ:]±LogicalExpressionÍÍ-S°MemberExpressionÍÍMªIdentifierÍÍ¤respMªIdentifierÍÍªisRedirectÂÂ¢&&S°MemberExpressionÍ Í-MªIdentifierÍ Í$¤respMªIdentifierÍ%Í-¨locationÂÂ¢&&]°BinaryExpressionÍ1Í:MªIdentifierÍ1Í5¤loop¡<U§LiteralÍ8Í:
+¢10N®BlockStatementÍ<Í€–[³VariableDeclarationÍOÍl‘\²VariableDeclaratorÍSÍkMªIdentifierÍSÍ[¨locationS°MemberExpressionÍ^ÍkMªIdentifierÍ^Íb¤respMªIdentifierÍcÍk¨locationÂÂ£let[³VariableDeclarationÍ~Í¶‘\²VariableDeclaratorÍ„ÍµMªIdentifierÍ„ÍŠ¦baseCkV®CallExpressionÍÍµS°MemberExpressionÍÍMªIdentifierÍÍ—ªcurrentUrlMªIdentifierÍ˜Í¥matchÂÂ‘Ôr`–¤type¥start£end¥value£raw¥regex§LiteralÍÍ´’´^(https?:\/\/[^\/]+) ¶/^(https?:\/\/[^\/]+)/Ôra’§pattern¥flags´^(https?:\/\/[^\/]+) Â¥constW«IfStatementÍÈÍïMªIdentifierÍÌÍÒ¦baseCkN®BlockStatementÍÔÍï’[³VariableDeclarationÍëÍ‘\²VariableDeclaratorÍñÍMªIdentifierÍñÍõ¤baseS°MemberExpressionÍøÍMªIdentifierÍøÍş¦baseCkU§LiteralÍÿÍ ¡1ÃÂ¥constW«IfStatementÍÍÜ]±LogicalExpressionÍÍ_X¯UnaryExpressionÍÍ;¡!ÃV®CallExpressionÍÍ;S°MemberExpressionÍÍ0MªIdentifierÍÍ%¨locationMªIdentifierÍ&Í0ªstartsWithÂÂ‘U§LiteralÍ1Í:§http://©'http://'Â¢&&X¯UnaryExpressionÍ?Í_¡!ÃV®CallExpressionÍ@Í_S°MemberExpressionÍ@ÍSMªIdentifierÍ@ÍH¨locationMªIdentifierÍIÍSªstartsWithÂÂ‘U§LiteralÍTÍ^¨https://ª'https://'ÂN®BlockStatementÍaÍÜ‘Q³ExpressionStatementÍ|ÍÅR´AssignmentExpressionÍ|ÍÄ¡=MªIdentifierÍ|Í„¨location]°BinaryExpressionÍ‡ÍÄMªIdentifierÍ‡Í‹¤base¡+WµConditionalExpressionÍÍÃV®CallExpressionÍÍ§S°MemberExpressionÍÍ¢MªIdentifierÍÍ—¨locationMªIdentifierÍ˜Í¢ªstartsWithÂÂ‘U§LiteralÍ£Í¦¡/£'/'ÂMªIdentifierÍªÍ²¨location]°BinaryExpressionÍµÍÃU§LiteralÍµÍ¸¡/£'/'¡+MªIdentifierÍ»ÍÃ¨locationÀÀQ³ExpressionStatementÍÍR´AssignmentExpressionÍÍ¡=MªIdentifierÍÍªcurrentUrlMªIdentifierÍÍ¨locationQ³ExpressionStatementÍ)ÍXR´AssignmentExpressionÍ)ÍW¡=MªIdentifierÍ)Í-¤respZ¯AwaitExpressionÍ0ÍWV®CallExpressionÍ6ÍWS°MemberExpressionÍ6ÍMS°MemberExpressionÍ6Í?T®ThisExpressionÍ6Í:MªIdentifierÍ;Í?¤httpÂÂMªIdentifierÍ@ÍM­getNoRedirectÂÂ‘MªIdentifierÍNÍV¨locationÂQ³ExpressionStatementÍjÍqX°UpdateExpressionÍjÍp¢++ÂMªIdentifierÍjÍn¤loop[³VariableDeclarationÍùÍA‘\²VariableDeclaratorÍÿÍ@MªIdentifierÍÿÍ
+«xgxtCookiesV®CallExpressionÍÍ@S°MemberExpressionÍÍ*S°MemberExpressionÍÍT®ThisExpressionÍÍMªIdentifierÍÍ¤httpÂÂMªIdentifierÍÍ*³getCookiesForDomainÂÂ‘U§LiteralÍ+Í?²xgxt.xidian.edu.cn´'xgxt.xidian.edu.cn'Â¥const[³VariableDeclarationÍ„Í5‘\²VariableDeclaratorÍŠÍ4MªIdentifierÍŠÍ•«xgxtHeadersÔrb”¤type¥start£endªproperties°ObjectExpressionÍ˜Í4’Ôrc™¤type¥start£end¦method©shorthand¨computed£key¥value¤kind¨PropertyÍ«ÍõÂÂÂU§LiteralÍ«Í´§Referer©'Referer'U§LiteralÍ¶ÍõÙ=https://xgxt.xidian.edu.cn/xsfw/sys/jbxxapp/*default/index.doÙ?'https://xgxt.xidian.edu.cn/xsfw/sys/jbxxapp/*default/index.do'¤initc¨PropertyÍÍ$ÂÂÂU§LiteralÍÍ¤Host¦'Host'U§LiteralÍÍ$²xgxt.xidian.edu.cn´'xgxt.xidian.edu.cn'¤init¥const[³VariableDeclarationÍCÍÅ‘\²VariableDeclaratorÍIÍÄMªIdentifierÍIÍR©configUrlU§LiteralÍUÍÄÙmhttps://xgxt.xidian.edu.cn/xsfw/sys/swpubapp/indexmenu/getAppConfig.do?appId=4585275700341858&appName=jbxxappÙo'https://xgxt.xidian.edu.cn/xsfw/sys/swpubapp/indexmenu/getAppConfig.do?appId=4585275700341858&appName=jbxxapp'¥constQ³ExpressionStatementÍÓÍR´AssignmentExpressionÍÓÍ¡=MªIdentifierÍÓÍ×¤respZ¯AwaitExpressionÍÚÍV®CallExpressionÍàÍS°MemberExpressionÍàÍóS°MemberExpressionÍàÍéT®ThisExpressionÍàÍäMªIdentifierÍåÍé¤httpÂÂMªIdentifierÍêÍó©postEmptyÂÂ’MªIdentifierÍôÍı©configUrlMªIdentifierÍÿÍ
+«xgxtHeadersÂ[³VariableDeclarationÍPÍ´‘\²VariableDeclaratorÍVÍ³MªIdentifierÍVÍ]§infoUrlU§LiteralÍ`Í³ÙQhttps://xgxt.xidian.edu.cn/xsfw/sys/jbxxapp/modules/infoStudent/getStuBaseInfo.doÙS'https://xgxt.xidian.edu.cn/xsfw/sys/jbxxapp/modules/infoStudent/getStuBaseInfo.do'¥const[³VariableDeclarationÍÂÍÖ‘\²VariableDeclaratorÍÈÍÕMªIdentifierÍÈÍĞ¨infoBodyb°ObjectExpressionÍÓÍÕ¥constQ³ExpressionStatementÍäÍ$R´AssignmentExpressionÍäÍ#¡=MªIdentifierÍäÍè¤respZ¯AwaitExpressionÍëÍ#V®CallExpressionÍñÍ#S°MemberExpressionÍñÍS°MemberExpressionÍñÍúT®ThisExpressionÍñÍõMªIdentifierÍöÍú¤httpÂÂMªIdentifierÍûÍ¨postFormÂÂ“MªIdentifierÍÍ§infoUrlMªIdentifierÍÍ¨infoBodyMªIdentifierÍÍ"«xgxtHeadersÂW«IfStatementÍ2Í]±LogicalExpressionÍ6ÍNX¯UnaryExpressionÍ6Í@¡!ÃS°MemberExpressionÍ7Í@MªIdentifierÍ7Í;¤respMªIdentifierÍ<Í@¤isOkÂÂ¢||X¯UnaryExpressionÍDÍN¡!ÃS°MemberExpressionÍEÍNMªIdentifierÍEÍI¤respMªIdentifierÍJÍN¤bodyÂÂN®BlockStatementÍPÍ‘Z¯ReturnStatementÍcÍpU§LiteralÍjÍoÂ¥falseÀ[³VariableDeclarationÍÍ¯‘\²VariableDeclaratorÍ“Í®MªIdentifierÍ“Í–£objV®CallExpressionÍ™Í®S°MemberExpressionÍ™Í£MªIdentifierÍ™Í¤JSONMªIdentifierÍÍ£¥parseÂÂ‘S°MemberExpressionÍ¤Í­MªIdentifierÍ¤Í¨¤respMªIdentifierÍ©Í­¤bodyÂÂÂ¥const[³VariableDeclarationÍ½Íğ‘\²VariableDeclaratorÍÃÍïMªIdentifierÍÃÍÍªreturnCodeV®CallExpressionÍĞÍïMªIdentifierÍĞÍÖ¦String‘]±LogicalExpressionÍ×ÍîS°MemberExpressionÍ×ÍèMªIdentifierÍ×ÍÚ£objU§LiteralÍÛÍçªreturnCode¬'returnCode'ÃÂ¢??U§LiteralÍìÍî ¢''Â¥constW«IfStatementÍşÍR]°BinaryExpressionÍÍ!MªIdentifierÍÍªreturnCode£!==U§LiteralÍÍ!®#E000000000000°'#E000000000000'N®BlockStatementÍ#ÍR‘Z¯ReturnStatementÍ6ÍCU§LiteralÍ=ÍBÂ¥falseÀ[³VariableDeclarationÍ`Íy‘\²VariableDeclaratorÍfÍxMªIdentifierÍfÍj¤dataS°MemberExpressionÍmÍxMªIdentifierÍmÍp£objU§LiteralÍqÍw¤data¦'data'ÃÂ¥constW«IfStatementÍ‡ÍÁX¯UnaryExpressionÍ‹Í¡!ÃMªIdentifierÍŒÍ¤dataN®BlockStatementÍ’ÍÁ‘Z¯ReturnStatementÍ¥Í²U§LiteralÍ¬Í±Â¥falseÀ[³VariableDeclarationÍÏÍò‘\²VariableDeclaratorÍÕÍñMªIdentifierÍÕÍİ¨dataKeysV®CallExpressionÍàÍñS°MemberExpressionÍàÍëMªIdentifierÍàÍæ¦ObjectMªIdentifierÍçÍë¤keysÂÂ‘MªIdentifierÍìÍğ¤dataÂ¥const[³VariableDeclarationÍ Í&‘\²VariableDeclaratorÍÍ%MªIdentifierÍÍ
+¤nameV®CallExpressionÍÍ%MªIdentifierÍÍ¦String‘]±LogicalExpressionÍÍ$S°MemberExpressionÍÍMªIdentifierÍÍ¤dataU§LiteralÍÍ¢XM¤'XM'ÃÂ¢??U§LiteralÍ"Í$ ¢''Â¥const[³VariableDeclarationÍ4Íg‘\²VariableDeclaratorÍ:ÍfMªIdentifierÍ:ÍA§collegeV®CallExpressionÍDÍfMªIdentifierÍDÍJ¦String‘]±LogicalExpressionÍKÍeS°MemberExpressionÍKÍ_MªIdentifierÍKÍO¤dataU§LiteralÍPÍ^¬DWDM_DISPLAY®'DWDM_DISPLAY'ÃÂ¢??U§LiteralÍcÍe ¢''Â¥const[³VariableDeclarationÍuÍ¦‘\²VariableDeclaratorÍ{Í¥MªIdentifierÍ{Í€¥majorV®CallExpressionÍƒÍ¥MªIdentifierÍƒÍ‰¦String‘]±LogicalExpressionÍŠÍ¤S°MemberExpressionÍŠÍMªIdentifierÍŠÍ¤dataU§LiteralÍÍ¬ZYDM_DISPLAY®'ZYDM_DISPLAY'ÃÂ¢??U§LiteralÍ¢Í¤ ¢''Â¥const[³VariableDeclarationÍ´Íİ‘\²VariableDeclaratorÍºÍÜMªIdentifierÍºÍ¿¥gradeV®CallExpressionÍÂÍÜMªIdentifierÍÂÍÈ¦String‘]±LogicalExpressionÍÉÍÛS°MemberExpressionÍÉÍÕMªIdentifierÍÉÍÍ¤dataU§LiteralÍÎÍÔ¤XZNJ¦'XZNJ'ÃÂ¢??U§LiteralÍÙÍÛ ¢''Â¥const[³VariableDeclarationÍëÍ‘\²VariableDeclaratorÍñÍMªIdentifierÍñÍ÷¦genderV®CallExpressionÍúÍMªIdentifierÍúÍ ¦String‘]±LogicalExpressionÍÍS°MemberExpressionÍÍMªIdentifierÍÍ¤dataU§LiteralÍÍ¬XBDM_DISPLAY®'XBDM_DISPLAY'ÃÂ¢??U§LiteralÍÍ ¢''Â¥const[³VariableDeclarationÍ+ÍX‘\²VariableDeclaratorÍ1ÍWMªIdentifierÍ1Í:©dormitoryV®CallExpressionÍ=ÍWMªIdentifierÍ=ÍC¦String‘]±LogicalExpressionÍDÍVS°MemberExpressionÍDÍPMªIdentifierÍDÍH¤dataU§LiteralÍIÍO¤ZSDZ¦'ZSDZ'ÃÂ¢??U§LiteralÍTÍV ¢''Â¥const[³VariableDeclarationÍfÍŸ‘\²VariableDeclaratorÍlÍMªIdentifierÍlÍw«studentTypeV®CallExpressionÍzÍMªIdentifierÍzÍ€¦String‘]±LogicalExpressionÍÍS°MemberExpressionÍÍ—MªIdentifierÍÍ…¤dataU§LiteralÍ†Í–®XSLBDM_DISPLAY°'XSLBDM_DISPLAY'ÃÂ¢??U§LiteralÍ›Í ¢''Â¥const[³VariableDeclarationÍ­Íâ‘\²VariableDeclaratorÍ³ÍáMªIdentifierÍ³Í¼©classNameV®CallExpressionÍ¿ÍáMªIdentifierÍ¿ÍÅ¦String‘]±LogicalExpressionÍÆÍàS°MemberExpressionÍÆÍÚMªIdentifierÍÆÍÊ¤dataU§LiteralÍËÍÙ¬BJDM_DISPLAY®'BJDM_DISPLAY'ÃÂ¢??U§LiteralÍŞÍà ¢''Â¥constW«IfStatementÍğÍ7MªIdentifierÍôÍø¤nameQ³ExpressionStatementÍÍ7V®CallExpressionÍÍ6S°MemberExpressionÍÍ#MªIdentifierÍÍ®PreferenceUtilMªIdentifierÍÍ#©putStringÂÂ’U§LiteralÍ$Í/©user_name«'user_name'MªIdentifierÍ1Í5¤nameÂÀW«IfStatementÍEÍ•MªIdentifierÍIÍP§collegeQ³ExpressionStatementÍcÍ•V®CallExpressionÍcÍ”S°MemberExpressionÍcÍ{MªIdentifierÍcÍq®PreferenceUtilMªIdentifierÍrÍ{©putStringÂÂ’U§LiteralÍ|ÍŠ¬user_college®'user_college'MªIdentifierÍŒÍ“§collegeÂÀW«IfStatementÍ£ÍíMªIdentifierÍ§Í¬¥majorQ³ExpressionStatementÍ¿ÍíV®CallExpressionÍ¿ÍìS°MemberExpressionÍ¿Í×MªIdentifierÍ¿ÍÍ®PreferenceUtilMªIdentifierÍÎÍ×©putStringÂÂ’U§LiteralÍØÍäªuser_major¬'user_major'MªIdentifierÍæÍë¥majorÂÀW«IfStatementÍûÍEMªIdentifierÍÿÍ¥gradeQ³ExpressionStatementÍÍEV®CallExpressionÍÍDS°MemberExpressionÍÍ/MªIdentifierÍÍ%®PreferenceUtilMªIdentifierÍ&Í/©putStringÂÂ’U§LiteralÍ0Í<ªuser_grade¬'user_grade'MªIdentifierÍ>ÍC¥gradeÂÀW«IfStatementÍSÍ MªIdentifierÍWÍ]¦genderQ³ExpressionStatementÍpÍ V®CallExpressionÍpÍŸS°MemberExpressionÍpÍˆMªIdentifierÍpÍ~®PreferenceUtilMªIdentifierÍÍˆ©putStringÂÂ’U§LiteralÍ‰Í–«user_gender­'user_gender'MªIdentifierÍ˜Í¦genderÂÀW«IfStatementÍ®ÍMªIdentifierÍ²Í»©dormitoryQ³ExpressionStatementÍÎÍV®CallExpressionÍÎÍS°MemberExpressionÍÎÍæMªIdentifierÍÎÍÜ®PreferenceUtilMªIdentifierÍİÍæ©putStringÂÂ’U§LiteralÍçÍ÷®user_dormitory°'user_dormitory'MªIdentifierÍùÍ©dormitoryÂÀW«IfStatementÍÍoMªIdentifierÍÍ!«studentTypeQ³ExpressionStatementÍ4ÍoV®CallExpressionÍ4ÍnS°MemberExpressionÍ4ÍLMªIdentifierÍ4ÍB®PreferenceUtilMªIdentifierÍCÍL©putStringÂÂ’U§LiteralÍMÍ`±user_student_type³'user_student_type'MªIdentifierÍbÍm«studentTypeÂÀW«IfStatementÍ}ÍÏMªIdentifierÍÍŠ©classNameQ³ExpressionStatementÍÍÏV®CallExpressionÍÍÎS°MemberExpressionÍÍµMªIdentifierÍÍ«®PreferenceUtilMªIdentifierÍ¬Íµ©putStringÂÂ’U§LiteralÍ¶ÍÂªuser_class¬'user_class'MªIdentifierÍÄÍÍ©classNameÂÀQ³ExpressionStatementÍÍ0Z¯AwaitExpressionÍÍ/V®CallExpressionÍÍ/S°MemberExpressionÍÍ-T®ThisExpressionÍÍMªIdentifierÍÍ-°fetchChaoxingUidÂÂÂZ¯ReturnStatementÍ>ÍU]°BinaryExpressionÍEÍTS°MemberExpressionÍEÍPMªIdentifierÍEÍI¤nameMªIdentifierÍJÍP¦lengthÂÂ¡>U§LiteralÍSÍT ¡0Ôrd•¤type¥start£end¥param¤body«CatchClauseÍjÍ›MªIdentifierÍqÍr¡eN®BlockStatementÍtÍ›‘Z¯ReturnStatementÍƒÍU§LiteralÍŠÍÂ¥falseÀO°MethodDefinitionÍÍ$ÂÂMªIdentifierÍ$Í4°fetchChaoxingUid¦methodP²FunctionExpressionÍ4Í$ÀÂÂÃN®BlockStatementÍ7Í$“[³VariableDeclarationÍBÍt‘\²VariableDeclaratorÍHÍsMªIdentifierÍHÍN¦cachedV®CallExpressionÍQÍsS°MemberExpressionÍQÍiMªIdentifierÍQÍ_®PreferenceUtilMªIdentifierÍ`Íi©getStringÂÂ‘U§LiteralÍjÍr¦cx_uid¨'cx_uid'Â¥constW«IfStatementÍ~Í½]°BinaryExpressionÍ‚Í“S°MemberExpressionÍ‚ÍMªIdentifierÍ‚Íˆ¦cachedMªIdentifierÍ‰Í¦lengthÂÂ¡>U§LiteralÍ’Í“ ¡0N®BlockStatementÍ•Í½‘Z¯ReturnStatementÍ¤Í²MªIdentifierÍ«Í±¦cachedÀ^¬TryStatementÍÇÍ$N®BlockStatementÍËÍ#ÏŸ[³VariableDeclarationÍüÍD‘\²VariableDeclaratorÍÍCMªIdentifierÍÍ¥casOkZ¯AwaitExpressionÍ
+ÍCV®CallExpressionÍÍCS°MemberExpressionÍÍAV®CallExpressionÍÍ-S°MemberExpressionÍÍ+MªIdentifierÍÍ¯CasLoginServiceMªIdentifierÍ Í+«getInstanceÂÂÂMªIdentifierÍ.ÍA³tryAutoRestoreLoginÂÂÂ¥constW«IfStatementÍRÍŠX¯UnaryExpressionÍVÍ\¡!ÃMªIdentifierÍWÍ\¥casOkN®BlockStatementÍ^ÍŠ‘Z¯ReturnStatementÍqÍ{U§LiteralÍxÍz ¢''ÀQ³ExpressionStatementÍÅÍıZ¯AwaitExpressionÍÅÍüV®CallExpressionÍËÍüS°MemberExpressionÍËÍúV®CallExpressionÍËÍêS°MemberExpressionÍËÍèMªIdentifierÍËÍÜ±AttendanceServiceMªIdentifierÍİÍè«getInstanceÂÂÂMªIdentifierÍëÍú¯loginToLearningÂÂÂ[³VariableDeclarationÍ/ÍÂ‘\²VariableDeclaratorÍ5ÍÁMªIdentifierÍ5Í?ªsrcDomainsÔre”¤type¥start£end¨elements¯ArrayExpressionÍBÍÁ”U§LiteralÍCÍW²fanya.chaoxing.com´'fanya.chaoxing.com'U§LiteralÍYÍt¹xdspoc.fanya.chaoxing.com»'xdspoc.fanya.chaoxing.com'U§LiteralÍ‡Í¤»fycourse.fanya.chaoxing.com½'fycourse.fanya.chaoxing.com'U§LiteralÍ¦ÍÀ¸mobilelearn.chaoxing.comº'mobilelearn.chaoxing.com'¥const[³VariableDeclarationÍĞÍ ‘\²VariableDeclaratorÍÖÍ MªIdentifierÍÖÍß©cxDomainse¯ArrayExpressionÍâÍ “U§LiteralÍãÍó®i.chaoxing.com°'i.chaoxing.com'U§LiteralÍõÍ ¶passport2.chaoxing.com¸'passport2.chaoxing.com'U§LiteralÍ Í ¬chaoxing.com®'chaoxing.com'¥constÔrf—¤type¥start£end¤init¤test¦update¤body¬ForStatementÍ -Í![³VariableDeclarationÍ 2Í <‘\²VariableDeclaratorÍ 6Í <MªIdentifierÍ 6Í 8¢siU§LiteralÍ ;Í < ¡0£let]°BinaryExpressionÍ >Í TMªIdentifierÍ >Í @¢si¡<S°MemberExpressionÍ CÍ TMªIdentifierÍ CÍ MªsrcDomainsMªIdentifierÍ NÍ T¦lengthÂÂX°UpdateExpressionÍ VÍ Z¢++ÂMªIdentifierÍ VÍ X¢siN®BlockStatementÍ \Í!‘f¬ForStatementÍ oÍ![³VariableDeclarationÍ tÍ ~‘\²VariableDeclaratorÍ xÍ ~MªIdentifierÍ xÍ z¢diU§LiteralÍ }Í ~ ¡0£let]°BinaryExpressionÍ €Í •MªIdentifierÍ €Í ‚¢di¡<S°MemberExpressionÍ …Í •MªIdentifierÍ …Í ©cxDomainsMªIdentifierÍ Í •¦lengthÂÂX°UpdateExpressionÍ —Í ›¢++ÂMªIdentifierÍ —Í ™¢diN®BlockStatementÍ Í!‘Q³ExpressionStatementÍ ´Í òV®CallExpressionÍ ´Í ñS°MemberExpressionÍ ´Í ÒS°MemberExpressionÍ ´Í ½T®ThisExpressionÍ ´Í ¸MªIdentifierÍ ¹Í ½¤httpÂÂMªIdentifierÍ ¾Í Ò´copyCookiesForDomainÂÂ’S°MemberExpressionÍ ÓÍ áMªIdentifierÍ ÓÍ İªsrcDomainsMªIdentifierÍ ŞÍ à¢siÃÂS°MemberExpressionÍ ãÍ ğMªIdentifierÍ ãÍ ì©cxDomainsMªIdentifierÍ íÍ ï¢diÃÂÂ[³VariableDeclarationÍ!eÍ!¥‘\²VariableDeclaratorÍ!kÍ!¤MªIdentifierÍ!kÍ!o¤respZ¯AwaitExpressionÍ!rÍ!¤V®CallExpressionÍ!xÍ!¤S°MemberExpressionÍ!xÍ!…S°MemberExpressionÍ!xÍ!T®ThisExpressionÍ!xÍ!|MªIdentifierÍ!}Í!¤httpÂÂMªIdentifierÍ!‚Í!…£getÂÂ‘U§LiteralÍ!†Í!£»https://i.chaoxing.com/base½'https://i.chaoxing.com/base'Â¥const[³VariableDeclarationÍ!³Í!Ğ‘\²VariableDeclaratorÍ!¹Í!ÏMªIdentifierÍ!¹Í!½¤body]±LogicalExpressionÍ!ÀÍ!ÏS°MemberExpressionÍ!ÀÍ!ÉMªIdentifierÍ!ÀÍ!Ä¤respMªIdentifierÍ!ÅÍ!É¤bodyÂÂ¢||U§LiteralÍ!ÍÍ!Ï ¢''¥constW«IfStatementÍ!ŞÍ"/]±LogicalExpressionÍ!âÍ"X¯UnaryExpressionÍ!âÍ!ì¡!ÃS°MemberExpressionÍ!ãÍ!ìMªIdentifierÍ!ãÍ!ç¤respMªIdentifierÍ!èÍ!ì¤isOkÂÂ¢||]°BinaryExpressionÍ!ğÍ"S°MemberExpressionÍ!ğÍ!ûMªIdentifierÍ!ğÍ!ô¤bodyMªIdentifierÍ!õÍ!û¦lengthÂÂ¡<U§LiteralÍ!şÍ"Íô£500N®BlockStatementÍ"Í"/‘Z¯ReturnStatementÍ"Í" U§LiteralÍ"Í" ¢''À[³VariableDeclarationÍ"hÍ"˜‘\²VariableDeclaratorÍ"lÍ"—MªIdentifierÍ"lÍ"q¥matchV®CallExpressionÍ"tÍ"—S°MemberExpressionÍ"tÍ"~MªIdentifierÍ"tÍ"x¤bodyMªIdentifierÍ"yÍ"~¥matchÂÂ‘`§LiteralÍ"Í"–’µvar uid\s*=\s*'(\d+)' ·/var uid\s*=\s*'(\d+)'/aµvar uid\s*=\s*'(\d+)' Â£letW«IfStatementÍ"¦Í#X¯UnaryExpressionÍ"ªÍ"°¡!ÃMªIdentifierÍ"«Í"°¥matchN®BlockStatementÍ"²Í#‘Q³ExpressionStatementÍ"ÅÍ"ıR´AssignmentExpressionÍ"ÅÍ"ü¡=MªIdentifierÍ"ÅÍ"Ê¥matchV®CallExpressionÍ"ÍÍ"üS°MemberExpressionÍ"ÍÍ"×MªIdentifierÍ"ÍÍ"Ñ¤bodyMªIdentifierÍ"ÒÍ"×¥matchÂÂ‘`§LiteralÍ"ØÍ"û’Ù!photo\.chaoxing\.com\/p\/(\d+)_80 Ù#/photo\.chaoxing\.com\/p\/(\d+)_80/aÙ!photo\.chaoxing\.com\/p\/(\d+)_80 ÂÀW«IfStatementÍ#Í#RX¯UnaryExpressionÍ#Í#$¡!ÃMªIdentifierÍ#Í#$¥matchN®BlockStatementÍ#&Í#R‘Z¯ReturnStatementÍ#9Í#CU§LiteralÍ#@Í#B ¢''À[³VariableDeclarationÍ#`Í#u‘\²VariableDeclaratorÍ#fÍ#tMªIdentifierÍ#fÍ#i£uidS°MemberExpressionÍ#lÍ#tMªIdentifierÍ#lÍ#q¥matchU§LiteralÍ#rÍ#s¡1ÃÂ¥constQ³ExpressionStatementÍ#ƒÍ#«V®CallExpressionÍ#ƒÍ#ªS°MemberExpressionÍ#ƒÍ#›MªIdentifierÍ#ƒÍ#‘®PreferenceUtilMªIdentifierÍ#’Í#›©putStringÂÂ’U§LiteralÍ#œÍ#¤¦cx_uid¨'cx_uid'MªIdentifierÍ#¦Í#©£uidÂZ¯ReturnStatementÍ#¹Í#ÄMªIdentifierÍ#ÀÍ#Ã£uidd«CatchClauseÍ#ÙÍ$MªIdentifierÍ#àÍ#á¡eN®BlockStatementÍ#ãÍ$‘Z¯ReturnStatementÍ#òÍ#üU§LiteralÍ#ùÍ#û ¢''ÀÀ”Ôrg•¤type¥start£endªspecifiers¦source±ImportDeclarationÌIÌ‘Ôrh•¤type¥start£end¨imported¥local¯ImportSpecifierÌRÌZMªIdentifierÌRÌZ¨HttpUtilMªIdentifierÌRÌZ¨HttpUtilU§LiteralÌbÌ~º../common/network/HttpUtil¼'../common/network/HttpUtil'g±ImportDeclarationÌÌÄ‘h¯ImportSpecifierÌŠÌ˜MªIdentifierÌŠÌ˜®PreferenceUtilMªIdentifierÌŠÌ˜®PreferenceUtilU§LiteralÌ ÌÃÙ!../common/database/PreferenceUtilÙ#'../common/database/PreferenceUtil'g±ImportDeclarationÌÆÌú‘h¯ImportSpecifierÌÏÌŞMªIdentifierÌÏÌŞ¯CasLoginServiceMªIdentifierÌÏÌŞ¯CasLoginServiceU§LiteralÌæÌù±./CasLoginService³'./CasLoginService'g±ImportDeclarationÌüÍ4‘h¯ImportSpecifierÍÍMªIdentifierÍÍ±AttendanceServiceMªIdentifierÍÍ±AttendanceServiceU§LiteralÍÍ3³./AttendanceServiceµ'./AttendanceService'
