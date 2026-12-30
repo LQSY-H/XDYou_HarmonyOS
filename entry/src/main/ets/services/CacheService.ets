@@ -53,7 +53,7 @@ export class CacheService {
     if (!this.ready) return null;
     const path = this.filePath(key);
     try {
-      const content: string = fileIo.readTextSync(path);
+      const content: string = await fileIo.readText(path);
       const entry: CacheEntry = JSON.parse(content);
       if (Date.now() > entry.expiresAt) {
         // 不删除过期文件，让 getStale() 仍可兜底（离线时过期缓存优于无数据）
